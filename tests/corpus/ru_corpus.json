@@ -1,0 +1,2167 @@
+{
+  "name": "Русский корпус Universal Russian Corrector",
+  "version": 1,
+  "description": "Каждый кейс содержит исходный текст и ожидаемый результат. kind=fix — ошибку нужно исправить; kind=preserve — тек��т правильный и меняться не должен. engine=rules — проверка работает только на встроенных правилах; engine=full — нужен локальный LanguageTool.",
+  "cases": [
+    {
+      "id": "S01",
+      "category": "simple_sentence",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "сегодня хорошая погода",
+      "expected": "Сегодня хорошая погода."
+    },
+    {
+      "id": "S02",
+      "category": "simple_sentence",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "я иду домой",
+      "expected": "Я иду домой."
+    },
+    {
+      "id": "S03",
+      "category": "simple_sentence",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "она читает книгу",
+      "expected": "Она читает книгу."
+    },
+    {
+      "id": "S04",
+      "category": "simple_sentence",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "мы готовим ужин",
+      "expected": "Мы готовим ужин."
+    },
+    {
+      "id": "S05",
+      "category": "simple_sentence",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "это мой дом",
+      "expected": "Это мой дом."
+    },
+    {
+      "id": "S06",
+      "category": "simple_sentence",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "завтра будет дождь",
+      "expected": "Завтра будет дождь."
+    },
+    {
+      "id": "S07",
+      "category": "simple_sentence",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "он мой друг",
+      "expected": "Он мой друг."
+    },
+    {
+      "id": "S08",
+      "category": "simple_sentence",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "утро было тёплым",
+      "expected": "Утро было тёплым."
+    },
+    {
+      "id": "S09",
+      "category": "simple_sentence",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "дети играют во дворе",
+      "expected": "Дети играют во дворе."
+    },
+    {
+      "id": "S10",
+      "category": "simple_sentence",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "кошка спит на диване",
+      "expected": "Кошка спит на диване."
+    },
+    {
+      "id": "C01",
+      "category": "complex_sentence",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "Мы пошли в кино хотя было поздно",
+      "expected": "Мы пошли в кино, хотя было поздно."
+    },
+    {
+      "id": "C02",
+      "category": "complex_sentence",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "Если ты придешь мы пойдем гулять",
+      "expected": "Если ты придешь, мы пойдем гулять."
+    },
+    {
+      "id": "C03",
+      "category": "complex_sentence",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "Мне кажется что ты устал",
+      "expected": "Мне кажется, что ты устал."
+    },
+    {
+      "id": "C04",
+      "category": "complex_sentence",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "Он пришёл и мы пошли гулять",
+      "expected": "Он пришёл, и мы пошли гулять."
+    },
+    {
+      "id": "C05",
+      "category": "complex_sentence",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "Я не знаю что мне делать",
+      "expected": "Я не знаю, что мне делать."
+    },
+    {
+      "id": "C06",
+      "category": "complex_sentence",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "Это дом который стоит на берегу",
+      "expected": "Это дом, который стоит на берегу."
+    },
+    {
+      "id": "C07",
+      "category": "complex_sentence",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "Несмотря на то что было поздно мы пошли гулять",
+      "expected": "Несмотря на то что было поздно, мы пошли гулять."
+    },
+    {
+      "id": "C08",
+      "category": "complex_sentence",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "Для того чтобы помочь я пришёл",
+      "expected": "Для того чтобы помочь, я пришёл."
+    },
+    {
+      "id": "C09",
+      "category": "complex_sentence",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "Мама сказала чтобы я помыл посуду",
+      "expected": "Мама сказала, чтобы я помыл посуду."
+    },
+    {
+      "id": "C10",
+      "category": "complex_sentence",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "Когда я был маленький я любил рисовать",
+      "expected": "Когда я был маленький, я любил рисовать."
+    },
+    {
+      "id": "C11",
+      "category": "complex_sentence",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "Он пришёл но она уже ушла",
+      "expected": "Он пришёл, но она уже ушла."
+    },
+    {
+      "id": "C12",
+      "category": "complex_sentence",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "Мы сидели дома а он гулял",
+      "expected": "Мы сидели дома, а он гулял."
+    },
+    {
+      "id": "P01",
+      "category": "spelling",
+      "kind": "fix",
+      "engine": "full",
+      "input": "Привет как дила",
+      "expected": "Привет, как дела?"
+    },
+    {
+      "id": "P02",
+      "category": "spelling",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "Он зделал уроки",
+      "expected": "Он сделал уроки."
+    },
+    {
+      "id": "P03",
+      "category": "spelling",
+      "kind": "fix",
+      "engine": "full",
+      "input": "Я хачу пить",
+      "expected": "Я хочу пить."
+    },
+    {
+      "id": "P04",
+      "category": "spelling",
+      "kind": "fix",
+      "engine": "full",
+      "input": "Я учюсь в школе",
+      "expected": "Я учусь в школе."
+    },
+    {
+      "id": "P05",
+      "category": "spelling",
+      "kind": "fix",
+      "engine": "full",
+      "input": "Мы поехали в Маскву",
+      "expected": "Мы поехали в Москву."
+    },
+    {
+      "id": "P06",
+      "category": "spelling",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "Она красивая девчёнка",
+      "expected": "Она красивая девчонка."
+    },
+    {
+      "id": "P07",
+      "category": "spelling",
+      "kind": "fix",
+      "engine": "full",
+      "input": "Я чуствую себя хорошо",
+      "expected": "Я чувствую себя хорошо."
+    },
+    {
+      "id": "P08",
+      "category": "spelling",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "Он учавствовал в конкурсе",
+      "expected": "Он участвовал в конкурсе."
+    },
+    {
+      "id": "P09",
+      "category": "spelling",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "Севодня хорошая погода",
+      "expected": "Сегодня хорошая погода."
+    },
+    {
+      "id": "P10",
+      "category": "spelling",
+      "kind": "fix",
+      "engine": "full",
+      "input": "Я приду зафтра",
+      "expected": "Я приду завтра."
+    },
+    {
+      "id": "P11",
+      "category": "spelling",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "Превет друг",
+      "expected": "Привет, друг."
+    },
+    {
+      "id": "P12",
+      "category": "spelling",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "Я тибя люблю",
+      "expected": "Я тебя люблю."
+    },
+    {
+      "id": "P13",
+      "category": "spelling",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "У нас есть карова",
+      "expected": "У нас есть корова."
+    },
+    {
+      "id": "P14",
+      "category": "spelling",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "Это была харошая идея",
+      "expected": "Это была хорошая идея."
+    },
+    {
+      "id": "P15",
+      "category": "spelling",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "Мы сказали спасиба",
+      "expected": "Мы сказали спасибо."
+    },
+    {
+      "id": "P16",
+      "category": "spelling",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "Она купила малако",
+      "expected": "Она купила молоко."
+    },
+    {
+      "id": "P17",
+      "category": "spelling",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "На улице сабака",
+      "expected": "На улице собака."
+    },
+    {
+      "id": "P18",
+      "category": "spelling",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "Спасиба за помощь",
+      "expected": "Спасибо за помощь."
+    },
+    {
+      "id": "P19",
+      "category": "spelling",
+      "kind": "fix",
+      "engine": "full",
+      "input": "Я написал коментарий",
+      "expected": "Я написал комментарий."
+    },
+    {
+      "id": "P20",
+      "category": "spelling",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "Это програма",
+      "expected": "Это программа."
+    },
+    {
+      "id": "P21",
+      "category": "spelling",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "Он програмист",
+      "expected": "Он программист."
+    },
+    {
+      "id": "P22",
+      "category": "spelling",
+      "kind": "fix",
+      "engine": "full",
+      "input": "Он сказалл правду",
+      "expected": "Он сказал правду."
+    },
+    {
+      "id": "P23",
+      "category": "spelling",
+      "kind": "fix",
+      "engine": "full",
+      "input": "Я написал писмо",
+      "expected": "Я написал письмо."
+    },
+    {
+      "id": "P24",
+      "category": "spelling",
+      "kind": "fix",
+      "engine": "full",
+      "input": "Он был очень хароший",
+      "expected": "Он был очень хороший."
+    },
+    {
+      "id": "P25",
+      "category": "spelling",
+      "kind": "fix",
+      "engine": "full",
+      "input": "Привет, как длеа?",
+      "expected": "Привет, как дела?"
+    },
+    {
+      "id": "G01",
+      "category": "grammar",
+      "kind": "fix",
+      "engine": "full",
+      "input": "Она пошёл домой",
+      "expected": "Она пошла домой."
+    },
+    {
+      "id": "G02",
+      "category": "grammar",
+      "kind": "fix",
+      "engine": "full",
+      "input": "Он идут домой",
+      "expected": "Он идёт домой."
+    },
+    {
+      "id": "G03",
+      "category": "grammar",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "У меня есть красивая дом",
+      "expected": "У меня есть красивый дом."
+    },
+    {
+      "id": "G04",
+      "category": "grammar",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "Красивая дом стоит на берегу",
+      "expected": "Красивый дом стоит на берегу."
+    },
+    {
+      "id": "G05",
+      "category": "grammar",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "Мы видели красивый машину",
+      "expected": "Мы видели красивую машину."
+    },
+    {
+      "id": "G06",
+      "category": "grammar",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "Он купил новая телефон",
+      "expected": "Он купил новый телефон."
+    },
+    {
+      "id": "G07",
+      "category": "grammar",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "Я видел интересная фильм",
+      "expected": "Я видел интересный фильм."
+    },
+    {
+      "id": "G08",
+      "category": "grammar",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "Они живут в красивый доме",
+      "expected": "Они живут в красивом доме."
+    },
+    {
+      "id": "G09",
+      "category": "grammar",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Мы видели красивый дом.",
+      "expected": "Мы видели красивый дом."
+    },
+    {
+      "id": "G10",
+      "category": "grammar",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Он купил красивую машину.",
+      "expected": "Он купил красивую машину."
+    },
+    {
+      "id": "G11",
+      "category": "grammar",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "В Москве красивые дома.",
+      "expected": "В Москве красивые дома."
+    },
+    {
+      "id": "G12",
+      "category": "grammar",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "Я читаю интересный книга",
+      "expected": "Я читаю интересная книга."
+    },
+    {
+      "id": "E01",
+      "category": "endings",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "Я видел красивую дом",
+      "expected": "Я видел красивый дом."
+    },
+    {
+      "id": "E02",
+      "category": "endings",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "Она купила новый машину",
+      "expected": "Она купила новую машину."
+    },
+    {
+      "id": "E03",
+      "category": "endings",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "Мы живём в большой доме",
+      "expected": "Мы живём в большом доме."
+    },
+    {
+      "id": "E04",
+      "category": "endings",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "Он рассказал интересный история",
+      "expected": "Он рассказал интересная история."
+    },
+    {
+      "id": "E05",
+      "category": "endings",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Она живёт в большом доме.",
+      "expected": "Она живёт в большом доме."
+    },
+    {
+      "id": "E06",
+      "category": "endings",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Мы видели высокие дома.",
+      "expected": "Мы видели высокие дома."
+    },
+    {
+      "id": "E07",
+      "category": "endings",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "У неё красивые глаза",
+      "expected": "У неё красивые глаза."
+    },
+    {
+      "id": "E08",
+      "category": "endings",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "У него есть новая машина.",
+      "expected": "У него есть новая машина."
+    },
+    {
+      "id": "M01",
+      "category": "missing_letters",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "Он пришл домой",
+      "expected": "Он пришёл домой."
+    },
+    {
+      "id": "M02",
+      "category": "missing_letters",
+      "kind": "fix",
+      "engine": "full",
+      "input": "Я хочю кофе",
+      "expected": "Я хочу кофе."
+    },
+    {
+      "id": "M03",
+      "category": "missing_letters",
+      "kind": "fix",
+      "engine": "full",
+      "input": "Он пашел домой",
+      "expected": "Он пошёл домой."
+    },
+    {
+      "id": "M04",
+      "category": "missing_letters",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "Я незнаю что делать",
+      "expected": "Я не знаю, что делать."
+    },
+    {
+      "id": "M05",
+      "category": "missing_letters",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "Он непонял вопрос",
+      "expected": "Он не понял вопрос."
+    },
+    {
+      "id": "M06",
+      "category": "missing_letters",
+      "kind": "fix",
+      "engine": "full",
+      "input": "Это интерестный фильм",
+      "expected": "Это интересный фильм."
+    },
+    {
+      "id": "M07",
+      "category": "missing_letters",
+      "kind": "fix",
+      "engine": "full",
+      "input": "Мы купили хлеб и малако",
+      "expected": "Мы купили хлеб и молоко."
+    },
+    {
+      "id": "M08",
+      "category": "missing_letters",
+      "kind": "fix",
+      "engine": "full",
+      "input": "Он сказал спасиба",
+      "expected": "Он сказал спасибо."
+    },
+    {
+      "id": "X01",
+      "category": "extra_letters",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "Он учавствовал в конкурсе",
+      "expected": "Он участвовал в конкурсе."
+    },
+    {
+      "id": "X02",
+      "category": "extra_letters",
+      "kind": "fix",
+      "engine": "full",
+      "input": "Это был интерестный фильм",
+      "expected": "Это был интересный фильм."
+    },
+    {
+      "id": "X03",
+      "category": "extra_letters",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "Мы купили програму",
+      "expected": "Мы купили программу."
+    },
+    {
+      "id": "X04",
+      "category": "extra_letters",
+      "kind": "fix",
+      "engine": "full",
+      "input": "Я написал коментарий",
+      "expected": "Я написал комментарий."
+    },
+    {
+      "id": "X05",
+      "category": "extra_letters",
+      "kind": "fix",
+      "engine": "full",
+      "input": "Это програма",
+      "expected": "Это программа."
+    },
+    {
+      "id": "X06",
+      "category": "extra_letters",
+      "kind": "fix",
+      "engine": "full",
+      "input": "Он сказалл правду",
+      "expected": "Он сказал правду."
+    },
+    {
+      "id": "W01",
+      "category": "swapped_letters",
+      "kind": "fix",
+      "engine": "full",
+      "input": "Привет, как длеа?",
+      "expected": "Привет, как дела?"
+    },
+    {
+      "id": "W02",
+      "category": "swapped_letters",
+      "kind": "fix",
+      "engine": "full",
+      "input": "Он написал писмо",
+      "expected": "Он написал письмо."
+    },
+    {
+      "id": "W03",
+      "category": "swapped_letters",
+      "kind": "fix",
+      "engine": "full",
+      "input": "Я хочу кофе",
+      "expected": "Я хочу кофе."
+    },
+    {
+      "id": "W04",
+      "category": "swapped_letters",
+      "kind": "preserve",
+      "engine": "full",
+      "input": "Сегодня хорошая погода.",
+      "expected": "Сегодня хорошая погода."
+    },
+    {
+      "id": "W05",
+      "category": "swapped_letters",
+      "kind": "fix",
+      "engine": "full",
+      "input": "Он зделал домашнюю работу",
+      "expected": "Он сделал домашнюю работу."
+    },
+    {
+      "id": "K01",
+      "category": "comma",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "Я купил хлеб молоко и сыр",
+      "expected": "Я купил хлеб, молоко и сыр."
+    },
+    {
+      "id": "K02",
+      "category": "comma",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "Он пришел потому что устал",
+      "expected": "Он пришел, потому что устал."
+    },
+    {
+      "id": "K03",
+      "category": "comma",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "Он сказал что придет завтра",
+      "expected": "Он сказал, что придет завтра."
+    },
+    {
+      "id": "K04",
+      "category": "comma",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "Я думаю это неправильно",
+      "expected": "Я думаю, это неправильно."
+    },
+    {
+      "id": "K05",
+      "category": "comma",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "Конечно же он придёт",
+      "expected": "Конечно же, он придёт."
+    },
+    {
+      "id": "K06",
+      "category": "comma",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "Он конечно же прав",
+      "expected": "Он, конечно же, прав."
+    },
+    {
+      "id": "K07",
+      "category": "comma",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "Я не знаю как это сделать",
+      "expected": "Я не знаю, как это сделать."
+    },
+    {
+      "id": "K08",
+      "category": "comma",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "Он спросил где я живу",
+      "expected": "Он спросил, где я живу."
+    },
+    {
+      "id": "K09",
+      "category": "comma",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "Он пришёл для того чтобы помочь",
+      "expected": "Он пришёл для того, чтобы помочь."
+    },
+    {
+      "id": "K10",
+      "category": "comma",
+      "kind": "preserve",
+      "engine": "full",
+      "input": "Привет, как дела?",
+      "expected": "Привет, как дела?"
+    },
+    {
+      "id": "K11",
+      "category": "comma",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Я сегодня не приду, потому что заболел.",
+      "expected": "Я сегодня не приду, потому что заболел."
+    },
+    {
+      "id": "K12",
+      "category": "comma",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Это очень длинное предложение, в котором есть запятые, тире — и всё правильно.",
+      "expected": "Это очень длинное предложение, в котором есть запятые, тире — и всё правильно."
+    },
+    {
+      "id": "K13",
+      "category": "comma",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "У меня есть кошка, собака и попугай.",
+      "expected": "У меня есть кошка, собака и попугай."
+    },
+    {
+      "id": "K14",
+      "category": "comma",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "Мы пошли в кино хотя было поздно",
+      "expected": "Мы пошли в кино, хотя было поздно."
+    },
+    {
+      "id": "T01",
+      "category": "period",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "Он пришёл",
+      "expected": "Он пришёл."
+    },
+    {
+      "id": "T02",
+      "category": "period",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "Мы пошли домой",
+      "expected": "Мы пошли домой."
+    },
+    {
+      "id": "T03",
+      "category": "period",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "Он пришёл. потом ушёл",
+      "expected": "Он пришёл. Потом ушёл."
+    },
+    {
+      "id": "T04",
+      "category": "period",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "Он пришёл.. И сразу ушёл",
+      "expected": "Он пришёл. И сразу ушёл."
+    },
+    {
+      "id": "T05",
+      "category": "period",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Мы пошли домой.",
+      "expected": "Мы пошли домой."
+    },
+    {
+      "id": "T06",
+      "category": "period",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "Это было давно. я не помню",
+      "expected": "Это было давно. Я не помню."
+    },
+    {
+      "id": "D01",
+      "category": "dash",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "Это тире—вот так",
+      "expected": "Это тире — вот так."
+    },
+    {
+      "id": "D02",
+      "category": "dash",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "Это тире - вот так",
+      "expected": "Это тире — вот так."
+    },
+    {
+      "id": "D03",
+      "category": "dash",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "Он пришёл - и сразу ушёл",
+      "expected": "Он пришёл — и сразу ушёл."
+    },
+    {
+      "id": "D04",
+      "category": "dash",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Цены выросли на 5-10 процентов.",
+      "expected": "Цены выросли на 5-10 процентов."
+    },
+    {
+      "id": "D05",
+      "category": "dash",
+      "kind": "preserve",
+      "engine": "full",
+      "input": "Он пришёл — и сразу ушёл.",
+      "expected": "Он пришёл — и сразу ушёл."
+    },
+    {
+      "id": "D06",
+      "category": "dash",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "Это баг - а не фича",
+      "expected": "Это баг — а не фича."
+    },
+    {
+      "id": "L01",
+      "category": "colon",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "Он сказал : я приду",
+      "expected": "Он сказал: я приду."
+    },
+    {
+      "id": "L02",
+      "category": "colon",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Он сказал: скоро буду.",
+      "expected": "Он сказал: скоро буду."
+    },
+    {
+      "id": "L03",
+      "category": "colon",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Список покупок: хлеб, молоко, сыр.",
+      "expected": "Список покупок: хлеб, молоко, сыр."
+    },
+    {
+      "id": "L04",
+      "category": "colon",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "Он ответил : хорошо, договорились",
+      "expected": "Он ответил: хорошо, договорились."
+    },
+    {
+      "id": "L05",
+      "category": "colon",
+      "kind": "preserve",
+      "engine": "full",
+      "input": "Он сказал мне: «Приду позже».",
+      "expected": "Он сказал мне: «Приду позже»."
+    },
+    {
+      "id": "Z01",
+      "category": "spaces",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "Привет  как   дела",
+      "expected": "Привет, как дела?"
+    },
+    {
+      "id": "Z02",
+      "category": "spaces",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "Привет ,как дела ?",
+      "expected": "Привет, как дела?"
+    },
+    {
+      "id": "Z03",
+      "category": "spaces",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "Я купил хлеб,молоко и сыр",
+      "expected": "Я купил хлеб, молоко и сыр."
+    },
+    {
+      "id": "Z04",
+      "category": "spaces",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "Текст с двойным  пробелом",
+      "expected": "Текст с двойным пробелом."
+    },
+    {
+      "id": "Z05",
+      "category": "spaces",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "Это 5 % скидка",
+      "expected": "Это 5% скидка."
+    },
+    {
+      "id": "Z06",
+      "category": "spaces",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "Он пришёл ,домой",
+      "expected": "Он пришёл, домой."
+    },
+    {
+      "id": "Z07",
+      "category": "spaces",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Цена 12 500 рублей.",
+      "expected": "Цена 12 500 рублей."
+    },
+    {
+      "id": "Z08",
+      "category": "spaces",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Встреча 12.05.2026 в 15:30.",
+      "expected": "Встреча 12.05.2026 в 15:30."
+    },
+    {
+      "id": "Z09",
+      "category": "spaces",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "   Текст с отступом.",
+      "expected": "   Текст с отступом."
+    },
+    {
+      "id": "Z10",
+      "category": "spaces",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "Он сказал : я приду",
+      "expected": "Он сказал: я приду."
+    },
+    {
+      "id": "Z11",
+      "category": "spaces",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "Слово , слово",
+      "expected": "Слово, слово."
+    },
+    {
+      "id": "Z12",
+      "category": "spaces",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Файл README.md лежит в папке docs.",
+      "expected": "Файл README.md лежит в папке docs."
+    },
+    {
+      "id": "B01",
+      "category": "brackets",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "Текст ( в скобках ) и « цитата »",
+      "expected": "Текст (в скобках) и «цитата»"
+    },
+    {
+      "id": "B02",
+      "category": "brackets",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "Он сказал ( шёпотом ) что уходит",
+      "expected": "Он сказал (шёпотом) что уходит."
+    },
+    {
+      "id": "B03",
+      "category": "brackets",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Он пришёл (как всегда) вовремя.",
+      "expected": "Он пришёл (как всегда) вовремя."
+    },
+    {
+      "id": "B04",
+      "category": "brackets",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Результат [12, 15] записан в отчёт.",
+      "expected": "Результат [12, 15] записан в отчёт."
+    },
+    {
+      "id": "B05",
+      "category": "brackets",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "Текст ( в скобках) и ещё",
+      "expected": "Текст (в скобках) и ещё."
+    },
+    {
+      "id": "Q01",
+      "category": "quotes",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "Он сказал « привет » и ушёл",
+      "expected": "Он сказал «привет» и ушёл."
+    },
+    {
+      "id": "Q02",
+      "category": "quotes",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "Она спросила: «ты придёшь?»",
+      "expected": "Она спросила: «Ты придёшь?»"
+    },
+    {
+      "id": "Q03",
+      "category": "quotes",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "« Привет », — сказал он",
+      "expected": "«Привет», — сказал он."
+    },
+    {
+      "id": "Q04",
+      "category": "quotes",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Он ответил: «Хорошо, договорились»",
+      "expected": "Он ответил: «Хорошо, договорились»"
+    },
+    {
+      "id": "Q05",
+      "category": "quotes",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Кнопка называется «Сохранить».",
+      "expected": "Кнопка называется «Сохранить»."
+    },
+    {
+      "id": "Q06",
+      "category": "quotes",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Он сказал \"hello\" и улыбнулся.",
+      "expected": "Он сказал \"hello\" и улыбнулся."
+    },
+    {
+      "id": "H01",
+      "category": "capitals",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "привет как дела",
+      "expected": "Привет, как дела?"
+    },
+    {
+      "id": "H02",
+      "category": "capitals",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "сегодня хорошая погода. завтра будет дождь? я надеюсь что нет",
+      "expected": "Сегодня хорошая погода. Завтра будет дождь? Я надеюсь, что нет."
+    },
+    {
+      "id": "H03",
+      "category": "capitals",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "привет маша как дела",
+      "expected": "Привет, Маша, как дела?"
+    },
+    {
+      "id": "H04",
+      "category": "capitals",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "я живу в москве",
+      "expected": "Я живу в Москве."
+    },
+    {
+      "id": "H05",
+      "category": "capitals",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "мы были в санкт-петербурге",
+      "expected": "Мы были в Санкт-Петербурге."
+    },
+    {
+      "id": "H06",
+      "category": "capitals",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "он вернулся из германии",
+      "expected": "Он вернулся из Германии."
+    },
+    {
+      "id": "H07",
+      "category": "capitals",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "мы поехали в сочи",
+      "expected": "Мы поехали в Сочи."
+    },
+    {
+      "id": "H08",
+      "category": "capitals",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "привет! я в москве. как дила?",
+      "expected": "Привет! Я в Москве. Как дела?"
+    },
+    {
+      "id": "H09",
+      "category": "capitals",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Привет! Я в Москве. Как дела?",
+      "expected": "Привет! Я в Москве. Как дела?"
+    },
+    {
+      "id": "H10",
+      "category": "capitals",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "он сказал: привет всем",
+      "expected": "Он сказал: привет всем."
+    },
+    {
+      "id": "H11",
+      "category": "capitals",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Я живу в Нижнем Новгороде.",
+      "expected": "Я живу в Нижнем Новгороде."
+    },
+    {
+      "id": "H12",
+      "category": "capitals",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "мы были в нижнем новгороде",
+      "expected": "Мы были в Нижнем Новгороде."
+    },
+    {
+      "id": "R01",
+      "category": "colloquial",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "норм всё ок",
+      "expected": "Норм всё ок."
+    },
+    {
+      "id": "R02",
+      "category": "colloquial",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "привет) как ты?",
+      "expected": "Привет) как ты?"
+    },
+    {
+      "id": "R03",
+      "category": "colloquial",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "ахаха ну ты даёшь",
+      "expected": "Ахаха ну ты даёшь."
+    },
+    {
+      "id": "R04",
+      "category": "colloquial",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "сорян, забыл",
+      "expected": "Сорян, забыл."
+    },
+    {
+      "id": "R05",
+      "category": "colloquial",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "лол это смешно",
+      "expected": "Лол это смешно."
+    },
+    {
+      "id": "R06",
+      "category": "colloquial",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "кринж какой-то",
+      "expected": "Кринж какой-то."
+    },
+    {
+      "id": "R07",
+      "category": "colloquial",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "щас приду",
+      "expected": "Щас приду."
+    },
+    {
+      "id": "R08",
+      "category": "colloquial",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "чё делаешь",
+      "expected": "Чё делаешь."
+    },
+    {
+      "id": "R09",
+      "category": "colloquial",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "баг или фича?",
+      "expected": "Баг или фича?"
+    },
+    {
+      "id": "R10",
+      "category": "colloquial",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "ок, договорились",
+      "expected": "Ок, договорились."
+    },
+    {
+      "id": "R11",
+      "category": "colloquial",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "спс большое!",
+      "expected": "Спс большое!"
+    },
+    {
+      "id": "R12",
+      "category": "colloquial",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Спасибо",
+      "expected": "Спасибо"
+    },
+    {
+      "id": "N01",
+      "category": "technical",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Обновил Windows 11 и Visual Studio Code.",
+      "expected": "Обновил Windows 11 и Visual Studio Code."
+    },
+    {
+      "id": "N02",
+      "category": "technical",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Мы используем Docker и Kubernetes.",
+      "expected": "Мы используем Docker и Kubernetes."
+    },
+    {
+      "id": "N03",
+      "category": "technical",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Созвон в 10:00, дедлайн в пятницу.",
+      "expected": "Созвон в 10:00, дедлайн в пятницу."
+    },
+    {
+      "id": "N04",
+      "category": "technical",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Проверь логи и пришли скриншот.",
+      "expected": "Проверь логи и пришли скриншот."
+    },
+    {
+      "id": "N05",
+      "category": "technical",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Нужно поправить конфиг и перезапустить сервис.",
+      "expected": "Нужно поправить конфиг и перезапустить сервис."
+    },
+    {
+      "id": "N06",
+      "category": "technical",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Открой настройки в левом верхнем углу.",
+      "expected": "Открой настройки в левом верхнем углу."
+    },
+    {
+      "id": "N07",
+      "category": "technical",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Он написал скрипт на Python.",
+      "expected": "Он написал скрипт на Python."
+    },
+    {
+      "id": "N08",
+      "category": "technical",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Я обновил драйвер видеокарты.",
+      "expected": "Я обновил драйвер видеокарты."
+    },
+    {
+      "id": "A01",
+      "category": "english_words",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Я люблю Python и JavaScript.",
+      "expected": "Я люблю Python и JavaScript."
+    },
+    {
+      "id": "A02",
+      "category": "english_words",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Установил Node.js и Python 3.12.",
+      "expected": "Установил Node.js и Python 3.12."
+    },
+    {
+      "id": "A03",
+      "category": "english_words",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Я работаю в Google с 2020 года.",
+      "expected": "Я работаю в Google с 2020 года."
+    },
+    {
+      "id": "A04",
+      "category": "english_words",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Я купил iPhone 15 Pro.",
+      "expected": "Я купил iPhone 15 Pro."
+    },
+    {
+      "id": "A05",
+      "category": "english_words",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Он пишет на TypeScript и Rust.",
+      "expected": "Он пишет на TypeScript и Rust."
+    },
+    {
+      "id": "A06",
+      "category": "english_words",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Сделай git pull и перезапусти.",
+      "expected": "Сделай git pull и перезапусти."
+    },
+    {
+      "id": "I01",
+      "category": "proper_names",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Привет, Иван! Как твои дела?",
+      "expected": "Привет, Иван! Как твои дела?"
+    },
+    {
+      "id": "I02",
+      "category": "proper_names",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "Привет Иван Петров как дела",
+      "expected": "Привет, Иван Петров, как дела?"
+    },
+    {
+      "id": "I03",
+      "category": "proper_names",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Мой друг Сергей живёт в Казани.",
+      "expected": "Мой друг Сергей живёт в Казани."
+    },
+    {
+      "id": "I04",
+      "category": "proper_names",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Сбербанк повысил ставку.",
+      "expected": "Сбербанк повысил ставку."
+    },
+    {
+      "id": "I05",
+      "category": "proper_names",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Мы работаем с Яндексом.",
+      "expected": "Мы работаем с Яндексом."
+    },
+    {
+      "id": "I06",
+      "category": "proper_names",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Дмитрий и Анна придут вечером.",
+      "expected": "Дмитрий и Анна придут вечером."
+    },
+    {
+      "id": "I07",
+      "category": "proper_names",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Он читает Толстого и Достоевского.",
+      "expected": "Он читает Толстого и Достоевского."
+    },
+    {
+      "id": "I08",
+      "category": "proper_names",
+      "kind": "fix",
+      "engine": "full",
+      "input": "Мы поехали в Маскву",
+      "expected": "Мы поехали в Москву."
+    },
+    {
+      "id": "I09",
+      "category": "proper_names",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Он из Новосибирска.",
+      "expected": "Он из Новосибирска."
+    },
+    {
+      "id": "I10",
+      "category": "proper_names",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Он был в Екатеринбурге.",
+      "expected": "Он был в Екатеринбурге."
+    },
+    {
+      "id": "F01",
+      "category": "protected_fragments",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Смотри https://example.com и пиши на test@example.com",
+      "expected": "Смотри https://example.com и пиши на test@example.com"
+    },
+    {
+      "id": "F02",
+      "category": "protected_fragments",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Файл C:\\Users\\Miles\\report.docx не открывается.",
+      "expected": "Файл C:\\Users\\Miles\\report.docx не открывается."
+    },
+    {
+      "id": "F03",
+      "category": "protected_fragments",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Встреча 12.05.2026 в 15:30, цена 12 500 ₽.",
+      "expected": "Встреча 12.05.2026 в 15:30, цена 12 500 ₽."
+    },
+    {
+      "id": "F04",
+      "category": "protected_fragments",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Позвони мне в 15:30.",
+      "expected": "Позвони мне в 15:30."
+    },
+    {
+      "id": "F05",
+      "category": "protected_fragments",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Скинь на vasya@mail.ru, пожалуйста.",
+      "expected": "Скинь на vasya@mail.ru, пожалуйста."
+    },
+    {
+      "id": "F06",
+      "category": "protected_fragments",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Код ошибки: HTTP 404, порт 8080.",
+      "expected": "Код ошибки: HTTP 404, порт 8080."
+    },
+    {
+      "id": "F07",
+      "category": "protected_fragments",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Открой C:\\Temp\\log.txt и проверь.",
+      "expected": "Открой C:\\Temp\\log.txt и проверь."
+    },
+    {
+      "id": "F08",
+      "category": "protected_fragments",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Смотри https://example.com/a?b=1&c=2 и не забудь.",
+      "expected": "Смотри https://example.com/a?b=1&c=2 и не забудь."
+    },
+    {
+      "id": "U01",
+      "category": "multiline",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "Привет\nкак дела",
+      "expected": "Привет\nКак дела?"
+    },
+    {
+      "id": "U02",
+      "category": "multiline",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "Первая строка без точки\nвторая строка",
+      "expected": "Первая строка без точки\nВторая строка."
+    },
+    {
+      "id": "U03",
+      "category": "multiline",
+      "kind": "fix",
+      "input": "Он пришёл\nи сразу ушёл",
+      "expected": "Он пришёл\nИ сразу ушёл.",
+      "engine": "rules"
+    },
+    {
+      "id": "U04",
+      "category": "multiline",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "Список:\nхлеб\nмолоко",
+      "expected": "Список:\nхлеб\nмолоко."
+    },
+    {
+      "id": "U05",
+      "category": "multiline",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Привет!\nКак дела?\nЯ дома.",
+      "expected": "Привет!\nКак дела?\nЯ дома."
+    },
+    {
+      "id": "V01",
+      "category": "abbreviations",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Купи хлеб, молоко и т.д.",
+      "expected": "Купи хлеб, молоко и т.д."
+    },
+    {
+      "id": "V02",
+      "category": "abbreviations",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "См. рис. 5 и стр. 12.",
+      "expected": "См. рис. 5 и стр. 12."
+    },
+    {
+      "id": "V03",
+      "category": "abbreviations",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Я живу в г. Москва.",
+      "expected": "Я живу в г. Москва."
+    },
+    {
+      "id": "V04",
+      "category": "abbreviations",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Он пришёл в 10 ч. 30 мин.",
+      "expected": "Он пришёл в 10 ч. 30 мин."
+    },
+    {
+      "id": "V05",
+      "category": "abbreviations",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "Купи хлеб, молоко и т.д. потом позвони",
+      "expected": "Купи хлеб, молоко и т.д. Потом позвони."
+    },
+    {
+      "id": "V06",
+      "category": "abbreviations",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Это т.е. не так важно.",
+      "expected": "Это т.е. не так важно."
+    },
+    {
+      "id": "J01",
+      "category": "question",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "как дела",
+      "expected": "Как дела?"
+    },
+    {
+      "id": "J02",
+      "category": "question",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "почему ты опоздал",
+      "expected": "Почему ты опоздал?"
+    },
+    {
+      "id": "J03",
+      "category": "question",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "что нового",
+      "expected": "Что нового?"
+    },
+    {
+      "id": "J04",
+      "category": "question",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "ты где",
+      "expected": "Ты где?"
+    },
+    {
+      "id": "J05",
+      "category": "question",
+      "kind": "fix",
+      "engine": "rules",
+      "input": "как прошёл день",
+      "expected": "Как прошёл день?"
+    },
+    {
+      "id": "J06",
+      "category": "question",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Как будто ничего не было.",
+      "expected": "Как будто ничего не было."
+    },
+    {
+      "id": "J07",
+      "category": "question",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Когда я был маленький, я любил рисовать.",
+      "expected": "Когда я был маленький, я любил рисовать."
+    },
+    {
+      "id": "J08",
+      "category": "question",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Кто-то пришёл.",
+      "expected": "Кто-то пришёл."
+    },
+    {
+      "id": "O01",
+      "category": "no_change",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Он сказал, что придёт завтра.",
+      "expected": "Он сказал, что придёт завтра."
+    },
+    {
+      "id": "O02",
+      "category": "no_change",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Мы пошли в кино, хотя было поздно.",
+      "expected": "Мы пошли в кино, хотя было поздно."
+    },
+    {
+      "id": "O03",
+      "category": "no_change",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Я не знаю, что делать.",
+      "expected": "Я не знаю, что делать."
+    },
+    {
+      "id": "O04",
+      "category": "no_change",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Если ты придёшь, мы пойдём гулять.",
+      "expected": "Если ты придёшь, мы пойдём гулять."
+    },
+    {
+      "id": "O05",
+      "category": "no_change",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Мне кажется, что ты устал.",
+      "expected": "Мне кажется, что ты устал."
+    },
+    {
+      "id": "O06",
+      "category": "no_change",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Конечно же, он придёт.",
+      "expected": "Конечно же, он придёт."
+    },
+    {
+      "id": "O07",
+      "category": "no_change",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Он, конечно же, прав.",
+      "expected": "Он, конечно же, прав."
+    },
+    {
+      "id": "O08",
+      "category": "no_change",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Я думаю, это неправильно.",
+      "expected": "Я думаю, это неправильно."
+    },
+    {
+      "id": "O09",
+      "category": "no_change",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Он пришёл, и мы пошли гулять.",
+      "expected": "Он пришёл, и мы пошли гулять."
+    },
+    {
+      "id": "O10",
+      "category": "no_change",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Несмотря на то что было поздно, мы пошли гулять.",
+      "expected": "Несмотря на то что было поздно, мы пошли гулять."
+    },
+    {
+      "id": "O11",
+      "category": "no_change",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Он пришёл для того, чтобы помочь.",
+      "expected": "Он пришёл для того, чтобы помочь."
+    },
+    {
+      "id": "O12",
+      "category": "no_change",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Он смотрел как заворожённый.",
+      "expected": "Он смотрел как заворожённый."
+    },
+    {
+      "id": "O13",
+      "category": "no_change",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Это был человек, которого я давно знал.",
+      "expected": "Это был человек, которого я давно знал."
+    },
+    {
+      "id": "O14",
+      "category": "no_change",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Мама сказала, чтобы я помыл посуду.",
+      "expected": "Мама сказала, чтобы я помыл посуду."
+    },
+    {
+      "id": "O15",
+      "category": "no_change",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Сегодня 24 ноября 2026 года.",
+      "expected": "Сегодня 24 ноября 2026 года."
+    },
+    {
+      "id": "O16",
+      "category": "no_change",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Доброе утро, коллеги.",
+      "expected": "Доброе утро, коллеги."
+    },
+    {
+      "id": "O17",
+      "category": "no_change",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Привет всем!",
+      "expected": "Привет всем!"
+    },
+    {
+      "id": "O18",
+      "category": "no_change",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Спасибо за помощь.",
+      "expected": "Спасибо за помощь."
+    },
+    {
+      "id": "O19",
+      "category": "no_change",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Не знаю даже, что сказать.",
+      "expected": "Не знаю даже, что сказать."
+    },
+    {
+      "id": "O20",
+      "category": "no_change",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Как будто ничего не было.",
+      "expected": "Как будто ничего не было."
+    },
+    {
+      "id": "O21",
+      "category": "no_change",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Москва — столица России.",
+      "expected": "Москва — столица России."
+    },
+    {
+      "id": "O22",
+      "category": "no_change",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Спасибо, что помог.",
+      "expected": "Спасибо, что помог."
+    },
+    {
+      "id": "O23",
+      "category": "no_change",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Я в порядке, спасибо.",
+      "expected": "Я в порядке, спасибо."
+    },
+    {
+      "id": "O24",
+      "category": "no_change",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Как прошёл день?",
+      "expected": "Как прошёл день?"
+    },
+    {
+      "id": "O25",
+      "category": "no_change",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Он написал: «Скоро буду».",
+      "expected": "Он написал: «Скоро буду»."
+    },
+    {
+      "id": "O26",
+      "category": "no_change",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Она ответила: «Хорошо, договорились»",
+      "expected": "Она ответила: «Хорошо, договорились»"
+    },
+    {
+      "id": "O27",
+      "category": "no_change",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Проверь, пожалуйста, логи.",
+      "expected": "Проверь, пожалуйста, логи."
+    },
+    {
+      "id": "O28",
+      "category": "no_change",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Он работает в компании с 2019 года.",
+      "expected": "Он работает в компании с 2019 года."
+    },
+    {
+      "id": "O29",
+      "category": "no_change",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Мы обсудили планы на неделю.",
+      "expected": "Мы обсудили планы на неделю."
+    },
+    {
+      "id": "O30",
+      "category": "no_change",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Она попросила его подождать.",
+      "expected": "Она попросила его подождать."
+    },
+    {
+      "id": "O31",
+      "category": "no_change",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Это решение кажется мне правильным.",
+      "expected": "Это решение кажется мне правильным."
+    },
+    {
+      "id": "O32",
+      "category": "no_change",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Я давно хотел с тобой поговорить.",
+      "expected": "Я давно хотел с тобой поговорить."
+    },
+    {
+      "id": "O33",
+      "category": "no_change",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Мы встретимся завтра в кафе.",
+      "expected": "Мы встретимся завтра в кафе."
+    },
+    {
+      "id": "O34",
+      "category": "no_change",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Он сказал это очень тихо.",
+      "expected": "Он сказал это очень тихо."
+    },
+    {
+      "id": "O35",
+      "category": "no_change",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Дети играли во дворе до вечера.",
+      "expected": "Дети играли во дворе до вечера."
+    },
+    {
+      "id": "O36",
+      "category": "no_change",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Пожалуйста, не опаздывай.",
+      "expected": "Пожалуйста, не опаздывай."
+    },
+    {
+      "id": "O37",
+      "category": "no_change",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Мне нужно закончить отчёт до пятницы.",
+      "expected": "Мне нужно закончить отчёт до пятницы."
+    },
+    {
+      "id": "O38",
+      "category": "no_change",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Он всегда приходит вовремя.",
+      "expected": "Он всегда приходит вовремя."
+    },
+    {
+      "id": "O39",
+      "category": "no_change",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Мы давно не виделись.",
+      "expected": "Мы давно не виделись."
+    },
+    {
+      "id": "O40",
+      "category": "no_change",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Она любит читать перед сном.",
+      "expected": "Она любит читать перед сном."
+    },
+    {
+      "id": "O41",
+      "category": "no_change",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Это было очень давно.",
+      "expected": "Это было очень давно."
+    },
+    {
+      "id": "O42",
+      "category": "no_change",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Какой красивый закат!",
+      "expected": "Какой красивый закат!"
+    },
+    {
+      "id": "O43",
+      "category": "no_change",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Не забудь позвонить маме.",
+      "expected": "Не забудь позвонить маме."
+    },
+    {
+      "id": "O44",
+      "category": "no_change",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Он приедет в субботу утром.",
+      "expected": "Он приедет в субботу утром."
+    },
+    {
+      "id": "O45",
+      "category": "no_change",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Мы оба знали ответ.",
+      "expected": "Мы оба знали ответ."
+    },
+    {
+      "id": "O46",
+      "category": "no_change",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Это уже не имеет значения.",
+      "expected": "Это уже не имеет значения."
+    },
+    {
+      "id": "O47",
+      "category": "no_change",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Я посмотрел этот фильм дважды.",
+      "expected": "Я посмотрел этот фильм дважды."
+    },
+    {
+      "id": "O48",
+      "category": "no_change",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Он объяснил всё очень понятно.",
+      "expected": "Он объяснил всё очень понятно."
+    },
+    {
+      "id": "O49",
+      "category": "no_change",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Погода сегодня отличная.",
+      "expected": "Погода сегодня отличная."
+    },
+    {
+      "id": "O50",
+      "category": "no_change",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Мы поедем на дачу в выходные.",
+      "expected": "Мы поедем на дачу в выходные."
+    },
+    {
+      "id": "O51",
+      "category": "no_change",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Он подарил ей цветы.",
+      "expected": "Он подарил ей цветы."
+    },
+    {
+      "id": "O52",
+      "category": "no_change",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Я забыл, куда положил ключи.",
+      "expected": "Я забыл, куда положил ключи."
+    },
+    {
+      "id": "O53",
+      "category": "no_change",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Она готовит очень вкусно.",
+      "expected": "Она готовит очень вкусно."
+    },
+    {
+      "id": "O54",
+      "category": "no_change",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Этот вопрос требует обсуждения.",
+      "expected": "Этот вопрос требует обсуждения."
+    },
+    {
+      "id": "O55",
+      "category": "no_change",
+      "kind": "preserve",
+      "engine": "rules",
+      "input": "Мы обязательно встретимся снова.",
+      "expected": "Мы обязательно встретимся снова."
+    }
+  ]
+}

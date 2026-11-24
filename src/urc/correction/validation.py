@@ -3,16 +3,23 @@
 Every correction must preserve code, links, numbers, Latin words, emoji,
 capitalised names and the general amount of content.  If an invariant fails,
 the engine returns the original text instead of guessing.
+
+A capitalised word is treated as a protected name only when the local
+dictionary actually knows it as a name; an unknown capitalised token (usually a
+typo of a name) may be repaired by the spelling layer.
 """
 from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
 
+from . import lexicon
+from .morphology import analyse
 from .protection import ProtectedSpan, find_protected_spans
 
 _WORD_RE = re.compile(r"[A-Za-zА-Яа-яЁё]+(?:[-’'][A-Za-zА-Яа-яЁё]+)*")
 _CYR_WORD_RE = re.compile(r"[А-Яа-яЁё]+(?:[-’'][А-Яа-яЁё]+)*")
+_NAME_MARKERS = ("Name", "Surn", "Patr", "Geox", "Orgn", "Trad")
 
 _PRESERVE_KINDS = {
     "url",
@@ -22,12 +29,13 @@ _PRESERVE_KINDS = {
     "markdown-link",
     "mention",
     "hashtag",
-    "number",
     "emoji",
     "latin",
     "acronym",
     "html",
 }
+
+_DIGITS_RE = re.compile(r"\d+(?:[.,:/-]\d+)*")
 
 
 @dataclass
@@ -46,6 +54,12 @@ def _sentence_initial_positions(text: str) -> set[int]:
         i += 1
     if i < len(text):
         positions.add(i)
+    for newline in re.finditer(r"\n", text):
+        j = newline.end()
+        while j < len(text) and text[j] in " \t":
+            j += 1
+        if j < len(text):
+            positions.add(j)
     for match in re.finditer(r"[.!?…]+[\"»”')\]]*\s+", text):
         j = match.end()
         while j < len(text) and text[j].isspace():
@@ -85,6 +99,16 @@ def _content_signature(text: str) -> list[str]:
     return [word.casefold() for word in _WORD_RE.findall(text)]
 
 
+def _is_known_name(word: str) -> bool:
+    lower = word.casefold()
+    if lexicon.proper_noun_lemma(lower) or lower in lexicon.FIRST_NAMES:
+        return True
+    for parse in analyse(word):
+        if parse.known and any(marker in parse.tag for marker in _NAME_MARKERS):
+            return True
+    return False
+
+
 def _proper_names(text: str) -> list[str]:
     initial = _sentence_initial_positions(text)
     names: list[str] = []
@@ -96,7 +120,8 @@ def _proper_names(text: str) -> list[str]:
             continue
         if word.isupper():
             continue
-        names.append(word)
+        if _is_known_name(word):
+            names.append(word)
     return names
 
 
@@ -123,6 +148,13 @@ def validate_correction(original: str, corrected: str) -> ValidationResult:
         reasons.append("изменилось количество кавычек")
     if original.count("«") != corrected.count("«") or original.count("»") != corrected.count("»"):
         reasons.append("изменились кавычки-ёлочки")
+
+    # Numbers may only lose a typographic space before «%» or a currency sign;
+    # the digit groups themselves must stay identical and in order.
+    if _DIGITS_RE.findall(original.replace(" ", "")) != _DIGITS_RE.findall(
+        corrected.replace(" ", "")
+    ):
+        reasons.append("изменились числа")
 
     original_names = _proper_names(original)
     corrected_tokens = {word.casefold() for word in _CYR_WORD_RE.findall(corrected)}

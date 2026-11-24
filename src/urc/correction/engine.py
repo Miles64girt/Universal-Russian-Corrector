@@ -1,4 +1,20 @@
-"""The offline Russian correction engine."""
+"""The offline Russian correction engine.
+
+Pipeline (every step is optional and independently safe):
+
+1. LanguageTool suggestions (local server) filtered by the conservative rules
+   in :func:`_filter_lt_matches`;
+2. the curated typo list and a one-edit lexicon lookup for unknown words;
+3. narrow morphology agreement repairs;
+4. capitalisation of unambiguous proper nouns;
+5. whitespace and punctuation typography;
+6. Russian comma/dash/question rules;
+7. sentence-initial capital letters and a final punctuation mark.
+
+The result is validated against the original text (protected fragments, line
+structure, volume, known names).  Any violation returns the original text: a
+missed error is always preferable to a damaged sentence.
+"""
 from __future__ import annotations
 
 import difflib
@@ -9,20 +25,24 @@ from dataclasses import dataclass
 from typing import Iterable
 
 from ..models import Change, CorrectionOptions, CorrectionResult
+from . import lexicon
+from .grammar import fix_grammar
 from .lt_client import LanguageToolClient, LanguageToolError, LTMatch
+from .morphology import analyse
 from .protection import (
     ProtectedSpan,
     find_protected_spans,
     intersecting_span,
     position_protected,
+    sentence_initial_positions,
 )
-from .grammar import fix_grammar
 from .punctuation import (
     apply_punctuation,
+    capitalize_proper_nouns,
     capitalize_sentences,
     ensure_final_punctuation,
 )
-from .spelling import choose_spelling
+from .spelling import choose_spelling, local_candidates, suggest_local
 from .typography import fix_typography
 from .validation import validate_correction
 
@@ -32,6 +52,7 @@ _CYR_RE = re.compile(r"[А-Яа-яЁё]")
 _WORD_RE = re.compile(r"[A-Za-zА-Яа-яЁё]+(?:[-’'][A-Za-zА-Яа-яЁё]+)*")
 _DIGIT_RE = re.compile(r"\d")
 _UPPER_CYR_WORD_RE = re.compile(r"\b[А-ЯЁ][а-яёА-ЯЁ-]+")
+_NAME_MARKERS = ("Name", "Surn", "Patr", "Geox", "Orgn")
 
 # Rules that are known to be either too aggressive or structurally different
 # from simple text replacement.  They are never applied automatically.
@@ -42,6 +63,61 @@ _UNSAFE_RULE_PREFIXES = (
     "PREMIUM_",
     "REDUNDANCY_",
     "SEMANTIC_",
+)
+
+_SPELLING_CATEGORIES = {"TYPOS", "SPELLING", "MISSPELLING"}
+_GRAMMAR_CATEGORIES = {"GRAMMAR", "GRAMMAR_TYPO", "CONFUSION"}
+_SPACE_CATEGORIES = {"TYPOGRAPHY", "WHITESPACE", "DUPLICATION"}
+
+# A comma immediately before one of these words is almost always a false
+# positive: the word opens a prepositional phrase that belongs to the
+# preceding predicate («пришёл для того чтобы»), not a new clause.
+_PREPOSITION_STARTS = frozenset(
+    {
+        "в",
+        "во",
+        "на",
+        "с",
+        "со",
+        "к",
+        "ко",
+        "по",
+        "о",
+        "об",
+        "обо",
+        "от",
+        "ото",
+        "до",
+        "из",
+        "изо",
+        "за",
+        "под",
+        "подо",
+        "над",
+        "надо",
+        "при",
+        "про",
+        "для",
+        "без",
+        "безо",
+        "через",
+        "между",
+        "перед",
+        "передо",
+        "около",
+        "вокруг",
+        "после",
+        "кроме",
+        "из-за",
+        "из-под",
+        "у",
+        "ради",
+        "вместо",
+        "вследствие",
+        "благодаря",
+        "согласно",
+        "вопреки",
+    }
 )
 
 
@@ -87,11 +163,11 @@ def _category_enabled(category: str, options: CorrectionOptions) -> bool:
         return options.punctuation
     if upper == "CASING":
         return options.capitalize
-    if upper in {"TYPOS", "SPELLING", "MISSPELLING"}:
+    if upper in _SPELLING_CATEGORIES:
         return options.spelling
-    if upper in {"GRAMMAR", "GRAMMAR_TYPO", "CONFUSION"}:
+    if upper in _GRAMMAR_CATEGORIES:
         return options.grammar
-    if upper in {"TYPOGRAPHY", "WHITESPACE", "DUPLICATION"}:
+    if upper in _SPACE_CATEGORIES:
         return options.typography
     return False
 
@@ -110,14 +186,60 @@ def _word_neighbours(text: str, start: int, end: int) -> tuple[str, str]:
     return (before[-1] if before else ""), (after[0] if after else "")
 
 
+def _keep_case(original: str, replacement: str) -> str:
+    if not original or not replacement:
+        return replacement
+    if original.isupper():
+        return replacement.upper()
+    if original[:1].isupper():
+        return replacement[:1].upper() + replacement[1:]
+    return replacement
+
+
+def _candidate_is_name(word: str) -> bool:
+    """True when a spelling candidate is a dictionary-proven proper noun."""
+    if lexicon.proper_noun_lemma(word.casefold()):
+        return True
+    for parse in analyse(word):
+        if any(marker in parse.tag for marker in _NAME_MARKERS):
+            return True
+    return False
+
+
+def _initial_positions(text: str) -> set[int]:
+    return sentence_initial_positions(text)
+
+
+def _inserted_comma_before_preposition(original: str, replacement: str) -> bool:
+    """True when a newly inserted comma directly precedes a preposition."""
+    limit = min(len(original), len(replacement))
+    index = 0
+    while index < limit and original[index] == replacement[index]:
+        index += 1
+    position = index
+    inserted = False
+    while position < len(replacement) and replacement[position] in ", \t":
+        if replacement[position] == ",":
+            inserted = True
+        position += 1
+    if not inserted:
+        return False
+    word = _WORD_RE.match(replacement, position)
+    if word is None:
+        return False
+    return word.group(0).casefold() in _PREPOSITION_STARTS
+
+
 def _filter_lt_matches(
     text: str,
     matches: Iterable[LTMatch],
     options: CorrectionOptions,
     spans: list[ProtectedSpan],
+    initial_positions: set[int] | None = None,
 ) -> tuple[list[_Edit], int]:
     accepted: list[_Edit] = []
     rejected = 0
+    initials = initial_positions if initial_positions is not None else _initial_positions(text)
     for match in matches:
         if match.length == 0 and match.offset == 0 and text:
             # Some rules report a whole-sentence insertion at offset 0; those
@@ -136,6 +258,10 @@ def _filter_lt_matches(
             rejected += 1
             continue
         original = text[match.offset : match.end]
+        if "\n" in original or "\r" in original:
+            # A multi-line replacement would collapse the author's line breaks.
+            rejected += 1
+            continue
         category = match.category_id.upper()
         rule_id = match.rule_id.upper()
         if any(rule_id.startswith(prefix) for prefix in _UNSAFE_RULE_PREFIXES):
@@ -154,20 +280,40 @@ def _filter_lt_matches(
         if not replacements:
             rejected += 1
             continue
+        sentence_initial = match.offset in initials
         if "" in replacements:
             if len(replacements) > 1:
                 rejected += 1
                 continue
             replacement = ""
-        elif category in {"TYPOS", "SPELLING", "MISSPELLING"}:
+        elif category in _SPELLING_CATEGORIES:
+            if lexicon.is_protected_word(original):
+                rejected += 1
+                continue
             previous_word, next_word = _word_neighbours(text, match.offset, match.end)
+            # LanguageTool sometimes misses the obvious neighbour; the local
+            # lexicon contributes one-edit candidates as well.
+            pool: list[str] = []
+            seen_candidates: set[str] = set()
+            for candidate in list(replacements) + local_candidates(original):
+                folded = candidate.casefold().replace("ё", "е")
+                if folded in seen_candidates:
+                    continue
+                seen_candidates.add(folded)
+                pool.append(candidate)
             chosen = choose_spelling(
                 original,
-                replacements,
+                pool,
                 previous_word=previous_word,
                 next_word=next_word,
+                sentence_initial=sentence_initial,
             )
             if not chosen:
+                rejected += 1
+                continue
+            # A capitalised word outside the sentence start is almost always a
+            # proper name: only a dictionary-proven name may replace it.
+            if original[:1].isupper() and not sentence_initial and not _candidate_is_name(chosen):
                 rejected += 1
                 continue
             replacement = chosen
@@ -190,34 +336,54 @@ def _filter_lt_matches(
                 continue
         punctuation_only = _is_punctuation_or_space_only(original, replacement)
         case_only = _is_case_only(original, replacement)
-        if not punctuation_only and _contains_uppercase_cyrillic_word(original):
-            # Never let a spell/grammar rule touch a capitalised name.
-            rejected += 1
-            continue
-        if category == "PUNCTUATION" and not punctuation_only:
-            rejected += 1
-            continue
-        if category == "CASING" and not case_only:
-            rejected += 1
-            continue
-        if category in {"TYPOGRAPHY", "WHITESPACE", "DUPLICATION", "SEMANTIC"} and not punctuation_only:
-            rejected += 1
-            continue
-        if category in {"TYPOS", "SPELLING", "MISSPELLING"}:
+        if category in _SPELLING_CATEGORIES:
             if not options.spelling or not original or not replacement:
                 rejected += 1
                 continue
             if len(original) > 60 or len(replacement) > 80:
                 rejected += 1
                 continue
-            ratio = difflib.SequenceMatcher(None, original.casefold(), replacement.casefold()).ratio()
+            ratio = difflib.SequenceMatcher(
+                None, original.casefold(), replacement.casefold()
+            ).ratio()
             if ratio < 0.5:
                 rejected += 1
                 continue
             if " " in replacement and " " not in original:
                 rejected += 1
                 continue
-        if category in {"GRAMMAR", "GRAMMAR_TYPO", "CONFUSION"}:
+        else:
+            if not punctuation_only and _contains_uppercase_cyrillic_word(original):
+                # Never let a grammar/typography rule touch a capitalised name.
+                rejected += 1
+                continue
+        if category == "PUNCTUATION" and not punctuation_only:
+            rejected += 1
+            continue
+        if category == "PUNCTUATION" and replacement.count(",") > original.count(","):
+            if _inserted_comma_before_preposition(original, replacement):
+                rejected += 1
+                continue
+        if category == "PUNCTUATION" and replacement.count(",") < original.count(","):
+            # Removing a comma is only safe when the author duplicated one
+            # («слово,, слово»).  A missing comma is a minor flaw; a deleted
+            # comma changes the sentence structure.
+            if not re.search(r"[,;]{2,}", original):
+                rejected += 1
+                continue
+        if category in _SPACE_CATEGORIES:
+            line_start = match.offset == 0 or text[match.offset - 1 : match.offset] == "\n"
+            if line_start and not original.strip():
+                # Leading indentation is the author's formatting.
+                rejected += 1
+                continue
+        if category == "CASING" and not case_only:
+            rejected += 1
+            continue
+        if category in _SPACE_CATEGORIES and not punctuation_only:
+            rejected += 1
+            continue
+        if category in _GRAMMAR_CATEGORIES:
             if len(original) > 160:
                 rejected += 1
                 continue
@@ -266,6 +432,67 @@ def _apply_edits(text: str, edits: list[_Edit]) -> str:
     for edit in sorted(edits, key=lambda item: item.start, reverse=True):
         result = result[: edit.start] + edit.replacement + result[edit.end :]
     return result
+
+
+def _lexical_fixes(
+    text: str,
+    options: CorrectionOptions,
+    spans: list[ProtectedSpan],
+    initials: set[int],
+) -> tuple[list[_Edit], int]:
+    """Curated typo repairs plus a one-edit search for unknown words."""
+    fixes: list[_Edit] = []
+    rejected = 0
+    for match in _WORD_RE.finditer(text):
+        word = match.group(0)
+        if len(word) < 3:
+            continue
+        if intersecting_span(match.start(), match.end(), spans):
+            continue
+        if lexicon.is_protected_word(word):
+            continue
+        original = word
+        fix = lexicon.typo_fix(original)
+        if fix and fix != original.casefold():
+            replacement = _keep_case(original, fix)
+            if replacement != original:
+                fixes.append(
+                    _Edit(
+                        start=match.start(),
+                        end=match.end(),
+                        replacement=replacement,
+                        rule_id="URC_KNOWN_TYPO",
+                        message="Частая опечатка",
+                        category="TYPOS",
+                        issue_type="misspelling",
+                        priority=66,
+                    )
+                )
+            continue
+        if not options.spelling:
+            continue
+        previous_word, next_word = _word_neighbours(text, match.start(), match.end())
+        suggestion = suggest_local(
+            original,
+            previous_word=previous_word,
+            next_word=next_word,
+            sentence_initial=match.start() in initials,
+        )
+        if not suggestion or suggestion == original:
+            continue
+        fixes.append(
+            _Edit(
+                start=match.start(),
+                end=match.end(),
+                replacement=suggestion,
+                rule_id="URC_LOCAL_LEXICON",
+                message="Опечатка",
+                category="TYPOS",
+                issue_type="misspelling",
+                priority=63,
+            )
+        )
+    return fixes, rejected
 
 
 def _split_for_language_tool(text: str, max_chars: int = 12_000) -> list[tuple[int, str]]:
@@ -362,6 +589,32 @@ class RussianCorrectionEngine:
                 matches.append(match)
         return matches, warnings, fallback
 
+    def _local_pass(self, text: str, options: CorrectionOptions) -> tuple[str, int]:
+        """Apply every rule that does not need LanguageTool."""
+        rejected = 0
+        spans = find_protected_spans(text)
+        initials = _initial_positions(text)
+        result = text
+        if options.spelling:
+            fixes, rejected = _lexical_fixes(result, options, spans, initials)
+            if fixes:
+                result = _apply_edits(result, fixes)
+        if options.grammar:
+            result = fix_grammar(result)
+        if options.capitalize:
+            result = capitalize_proper_nouns(result)
+        if options.typography:
+            result = fix_typography(result)
+        if options.punctuation:
+            result = apply_punctuation(result)
+        if options.capitalize:
+            result = capitalize_sentences(result)
+        if options.final_punctuation:
+            result = ensure_final_punctuation(result)
+        if options.typography:
+            result = fix_typography(result)
+        return result, rejected
+
     def correct(
         self, text: str, options: CorrectionOptions | None = None
     ) -> CorrectionResult:
@@ -389,36 +642,25 @@ class RussianCorrectionEngine:
         used_fallback = False
         matches: list[LTMatch] = []
         rejected = 0
+        candidate = text
         if options.use_languagetool and any(
             (options.spelling, options.grammar, options.punctuation, options.capitalize)
         ):
             matches, lt_warnings, used_fallback = self._collect_lt_matches(text, options)
             warnings.extend(lt_warnings)
-        spans = find_protected_spans(text)
-        edits, rejected = _filter_lt_matches(text, matches, options, spans)
-        candidate = _apply_edits(text, edits) if edits else text
+            spans = find_protected_spans(text)
+            edits, rejected = _filter_lt_matches(
+                text, matches, options, spans, _initial_positions(text)
+            )
+            if edits:
+                candidate = _apply_edits(text, edits)
 
-        def _custom_rules(value: str) -> str:
-            result = value
-            if options.grammar:
-                result = fix_grammar(result)
-            if options.typography:
-                result = fix_typography(result)
-            if options.punctuation:
-                result = apply_punctuation(result)
-                if options.typography:
-                    result = fix_typography(result)
-            if options.capitalize:
-                result = capitalize_sentences(result)
-            if options.final_punctuation:
-                result = ensure_final_punctuation(result)
-            return result
-
-        candidate = _custom_rules(candidate)
+        candidate, local_rejected = self._local_pass(candidate, options)
+        rejected += local_rejected
         validation = validate_correction(text, candidate)
         if not validation.ok:
             log.warning("Correction validation failed: %s", validation.summary())
-            fallback_candidate = _custom_rules(text)
+            fallback_candidate, _ = self._local_pass(text, options)
             fallback_validation = validate_correction(text, fallback_candidate)
             if fallback_validation.ok:
                 candidate = fallback_candidate
@@ -432,13 +674,6 @@ class RussianCorrectionEngine:
                     "Исправления отклонены проверкой безопасности: текст оставлен без изменений."
                 )
                 used_fallback = True
-
-        # Final typography pass is harmless and makes inserted commas/spaces neat.
-        if options.typography and candidate != text:
-            cleaned = fix_typography(candidate)
-            validation = validate_correction(text, cleaned)
-            if validation.ok:
-                candidate = cleaned
 
         if candidate == text:
             base.duration_ms = int((time.monotonic() - started) * 1000)

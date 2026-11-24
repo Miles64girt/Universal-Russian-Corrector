@@ -20,3 +20,4 @@ diagnostics*.json
 desktop_probe.png
 installer-test/
 chrome-test-profile*/
+backup/

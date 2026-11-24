@@ -3,12 +3,17 @@
 All UI Automation and SendInput operations happen on one long-lived thread with
 its own COM apartment.  The Qt GUI thread only sends tasks and receives signals,
 so a slow UIA application or a long LanguageTool request cannot freeze the app.
+
+The original text is kept only in memory, only for the last correction, and
+only for :data:`UNDO_TTL_SECONDS`.  There is no history.
 """
 from __future__ import annotations
 
+import collections
 import logging
 import queue
 import threading
+import time
 import uuid
 from dataclasses import dataclass
 from typing import Any
@@ -18,14 +23,17 @@ from PySide6.QtCore import QObject, Signal
 from .correction.engine import RussianCorrectionEngine
 from .correction.lt_client import LanguageToolClient
 from .models import (
-    CaretProbe,
     CorrectionOptions,
     CorrectionOutcome,
+    CorrectionResult,
     TargetInfo,
 )
 from .windows import integration
 
 log = logging.getLogger(__name__)
+
+UNDO_TTL_SECONDS = 300.0
+_CACHE_ENTRIES = 8
 
 
 @dataclass
@@ -38,11 +46,6 @@ class CorrectTask:
 @dataclass
 class UndoTask:
     token: str
-
-
-@dataclass
-class ProbeTask:
-    pass
 
 
 @dataclass
@@ -66,13 +69,13 @@ class _UndoSnapshot:
     method: str
     original: str
     corrected: str
+    created_at: float
 
 
 class CorrectionSignals(QObject):
     busy_changed = Signal(bool)
     outcome = Signal(object)
     undo_finished = Signal(object)
-    probe_result = Signal(object)
 
 
 class CorrectionService:
@@ -89,6 +92,14 @@ class CorrectionService:
         self._client: LanguageToolClient | None = None
         self._client_url = ""
         self._undo: _UndoSnapshot | None = None
+        self._undo_lock = threading.Lock()
+        # Repeated checks of the same unchanged text (the user presses the
+        # hotkey twice, or the field is rejected) must not hit LanguageTool
+        # again: the last few results are kept in memory only.
+        self._cache: collections.OrderedDict[tuple, CorrectionResult] = (
+            collections.OrderedDict()
+        )
+        self._cache_lock = threading.Lock()
 
     @property
     def busy(self) -> bool:
@@ -104,17 +115,30 @@ class CorrectionService:
         self._queue.put(CorrectTask(options, lt_base_url, allow_clipboard))
 
     def submit_undo(self) -> str | None:
-        snapshot = self._undo
+        snapshot = self._valid_undo()
         if snapshot is None:
             return None
         self._queue.put(UndoTask(snapshot.token))
         return snapshot.token
 
-    def submit_probe(self) -> None:
-        self._queue.put(ProbeTask())
+    def _valid_undo(self) -> _UndoSnapshot | None:
+        with self._undo_lock:
+            snapshot = self._undo
+            if snapshot is None:
+                return None
+            if time.monotonic() - snapshot.created_at > UNDO_TTL_SECONDS:
+                # The original text is dropped from memory, not only hidden.
+                self._undo = None
+                return None
+            return snapshot
+
+    def drop_undo(self) -> None:
+        with self._undo_lock:
+            self._undo = None
 
     def stop(self) -> None:
         self._stop = True
+        self.drop_undo()
         self._queue.put(StopTask())
         if self._thread.is_alive():
             self._thread.join(timeout=4.0)
@@ -124,11 +148,17 @@ class CorrectionService:
             self._engine.set_client(None)
             self._client = None
             self._client_url = ""
+            self._clear_cache()
             return
         if base_url != self._client_url or self._client is None:
             self._client = LanguageToolClient(base_url)
             self._client_url = base_url
+            self._clear_cache()
         self._engine.set_client(self._client)
+
+    def _clear_cache(self) -> None:
+        with self._cache_lock:
+            self._cache.clear()
 
     def _run(self) -> None:
         try:
@@ -147,13 +177,6 @@ class CorrectionService:
                     self._execute_correction(task)
                 elif isinstance(task, UndoTask):
                     self._execute_undo(task)
-                elif isinstance(task, ProbeTask):
-                    try:
-                        probe = integration.probe_caret()
-                    except Exception:
-                        log.debug("Caret probe failed", exc_info=True)
-                        probe = CaretProbe()
-                    self.signals.probe_result.emit(probe)
         finally:
             try:
                 from .windows.uia import close_uia
@@ -171,6 +194,32 @@ class CorrectionService:
     def _set_busy(self, value: bool) -> None:
         self._busy = value
         self.signals.busy_changed.emit(value)
+
+    def _correct_cached(
+        self, text: str, options: CorrectionOptions
+    ) -> CorrectionResult:
+        key = (
+            text,
+            options.spelling,
+            options.grammar,
+            options.punctuation,
+            options.use_languagetool,
+            self._client_url,
+        )
+        with self._cache_lock:
+            cached = self._cache.get(key)
+            if cached is not None:
+                self._cache.move_to_end(key)
+                log.debug("Correction served from cache (%d chars)", len(text))
+                return cached
+        result = self._engine.correct(text, options)
+        if not result.error:
+            with self._cache_lock:
+                self._cache[key] = result
+                self._cache.move_to_end(key)
+                while len(self._cache) > _CACHE_ENTRIES:
+                    self._cache.popitem(last=False)
+        return result
 
     def _execute_correction(self, task: CorrectTask) -> None:
         self._set_busy(True)
@@ -215,7 +264,7 @@ class CorrectionService:
                 )
                 return
             try:
-                result = self._engine.correct(normalized, task.options)
+                result = self._correct_cached(normalized, task.options)
             except Exception:
                 log.exception("Correction engine failed")
                 self.signals.outcome.emit(
@@ -287,17 +336,19 @@ class CorrectionService:
                 target.full_before is not None and apply_result.full_after is not None
             )
             token = uuid.uuid4().hex if undo_available else ""
-            self._undo = None
-            if undo_available:
-                self._undo = _UndoSnapshot(
-                    token=token,
-                    target=target,
-                    full_before=target.full_before,
-                    full_after=apply_result.full_after,
-                    method=target.method,
-                    original=integration.restore_newlines(result.original, newline_style),
-                    corrected=corrected_raw,
-                )
+            with self._undo_lock:
+                self._undo = None
+                if undo_available:
+                    self._undo = _UndoSnapshot(
+                        token=token,
+                        target=target,
+                        full_before=target.full_before,
+                        full_after=apply_result.full_after,
+                        method=target.method,
+                        original=integration.restore_newlines(result.original, newline_style),
+                        corrected=corrected_raw,
+                        created_at=time.monotonic(),
+                    )
             message = "Исправлено"
             if result.change_count:
                 if result.change_count == 1:
@@ -330,7 +381,7 @@ class CorrectionService:
             self._set_busy(False)
 
     def _execute_undo(self, task: UndoTask) -> None:
-        snapshot = self._undo
+        snapshot = self._valid_undo()
         if snapshot is None or snapshot.token != task.token:
             self.signals.undo_finished.emit(
                 UndoOutcome(False, "Отменять уже нечего.", task.token)
@@ -361,7 +412,7 @@ class CorrectionService:
                     )
                 )
                 return
-            self._undo = None
+            self.drop_undo()
             self.signals.undo_finished.emit(UndoOutcome(True, message, task.token))
         finally:
             self._set_busy(False)

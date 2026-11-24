@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from functools import lru_cache
 
 _EMOJI_RANGES = (
     (0x1F000, 0x1FAFF),
@@ -112,19 +111,20 @@ def _iter_regex(text: str, regex: re.Pattern[str], kind: str) -> list[ProtectedS
     return out
 
 
-@lru_cache(maxsize=4096)
-def _sentence_initial_starts(text_hash: int, text: str) -> frozenset[int]:  # pragma: no cover
-    # Only used as a cache key helper; actual work is in sentence_initial_positions.
-    return frozenset()
-
-
-def _sentence_initial_positions(text: str) -> set[int]:
+def sentence_initial_positions(text: str) -> set[int]:
+    """Character positions where a new sentence (or a new line) starts."""
     positions: set[int] = set()
     stripped = 0
     while stripped < len(text) and text[stripped].isspace():
         stripped += 1
     if stripped < len(text):
         positions.add(stripped)
+    for newline in re.finditer(r"\n", text):
+        index = newline.end()
+        while index < len(text) and text[index] in " \t":
+            index += 1
+        if index < len(text):
+            positions.add(index)
     for match in re.finditer(r"[.!?…]+[\"»”')\]]*\s+", text):
         index = match.end()
         while index < len(text) and text[index].isspace():

@@ -11,12 +11,20 @@ import bisect
 import re
 from dataclasses import dataclass
 
+from .lexicon import (
+    CITIES,
+    COUNTRIES,
+    is_abbreviation,
+    is_first_name,
+    should_capitalize,
+)
 from .morphology import (
     has_verb,
     is_adjective_like,
     is_finite_verb,
     is_likely_noun_or_pronoun,
     is_verb_like,
+    lemma_of,
 )
 from .protection import (
     ProtectedSpan,
@@ -27,6 +35,48 @@ from .protection import (
 _WORD_RE = re.compile(r"[A-Za-zА-Яа-яЁё]+(?:[-’'][A-Za-zА-Яа-яЁё]+)*")
 _WORD_ONLY_RE = re.compile(r"[А-Яа-яЁё]+")
 _CYR_FIRST = re.compile(r"[А-ЯЁа-яё]")
+
+# A comma written before «который» must go before the preposition that
+# introduces the relative phrase, never after it.
+_PREPOSITION_WORDS = {
+    "в",
+    "во",
+    "на",
+    "с",
+    "со",
+    "к",
+    "ко",
+    "по",
+    "о",
+    "об",
+    "обо",
+    "от",
+    "ото",
+    "до",
+    "из",
+    "изо",
+    "за",
+    "под",
+    "подо",
+    "над",
+    "надо",
+    "при",
+    "про",
+    "для",
+    "без",
+    "безо",
+    "через",
+    "между",
+    "перед",
+    "передо",
+    "около",
+    "вокруг",
+    "после",
+    "кроме",
+    "из-за",
+    "из-под",
+    "у",
+}
 
 PERSONAL_PRONOUNS = {"я", "ты", "вы", "мы", "он", "она", "оно", "они"}
 QUESTION_WORDS = {
@@ -68,6 +118,39 @@ GREETINGS = (
     "привет",
     "приветик",
     "салют",
+)
+
+# Words that start a new clause or an address after a greeting, so the comma
+# is correct.  A greeting followed by anything else («привет всем», «привет
+# ещё раз») is left exactly as the author wrote it.
+_GREETING_CONTINUATIONS: frozenset[str] = frozenset(
+    {
+        "как",
+        "что",
+        "где",
+        "когда",
+        "почему",
+        "зачем",
+        "куда",
+        "откуда",
+        "кто",
+        "сколько",
+        "ты",
+        "вы",
+        "друг",
+        "друзья",
+        "ребята",
+        "коллеги",
+        "коллега",
+        "мама",
+        "мам",
+        "папа",
+        "пап",
+        "солнце",
+        "котик",
+        "народ",
+        "ну",
+    }
 )
 
 QUESTION_PHRASES = (
@@ -292,8 +375,7 @@ _PERCEPTION_LEMMAS = {
 }
 _INDIRECT_QUESTION_LEMMAS = _COMPLEMENT_TRIGGER_LEMMAS | _PERCEPTION_LEMMAS
 
-_INTRO_PHRASES = (
-    "к сожалению",
+_INTRO_PHRASES = (    "к сожалению",
     "к счастью",
     "кроме того",
     "более того",
@@ -471,11 +553,7 @@ def _phrase_regex(phrase: str) -> re.Pattern[str]:
 
 
 def _lemma(word: str) -> str:
-    # pymorphy's parser returns normal_form; import lazily through morphology.
-    from .morphology import _parses  # type: ignore[attr-defined]
-
-    parses = _parses(word)
-    return parses[0][2].lower() if parses else word.lower()
+    return lemma_of(word).lower()
 
 
 def _is_trigger_verb(word: str) -> bool:
@@ -602,7 +680,7 @@ def _add_relative_clauses(
     text: str, spans: list[ProtectedSpan], edits: list[Insertion]
 ) -> None:
     index = WordIndex(text)
-    forms = ("который", "которая", "которое", "которые", "которого", "которой", "которым", "котором", "которую")
+    forms = ("который", "которая", "которое", "которые", "которого", "которой", "которым", "котором", "которую", "которыми", "которых")
     for match in _WORD_RE.finditer(text):
         if match.group(0).lower() not in forms:
             continue
@@ -618,6 +696,11 @@ def _add_relative_clauses(
         if previous.lower() in {"час", "год", "раз", "день", "номер", "месяц"}:
             continue
         if next_word in {"час", "год", "раз", "день", "номер", "месяц", "из"}:
+            continue
+        # «в котором» is a preposition plus a relative pronoun: the comma goes
+        # before the preposition, so a preposition can never be the noun the
+        # clause modifies.
+        if previous.lower() in _PREPOSITION_WORDS:
             continue
         if not is_likely_noun_or_pronoun(previous) and previous.lower() not in {
             "тот",
@@ -696,7 +779,8 @@ def _add_indirect_questions(
         "какие",
     }
     for match in _WORD_RE.finditer(text):
-        if match.group(0).lower() not in forms:
+        lower = match.group(0).lower()
+        if lower not in forms and lower != "как":
             continue
         if intersecting_span(match.start(), match.end(), spans):
             continue
@@ -712,6 +796,14 @@ def _add_indirect_questions(
             "непонятно",
         }:
             continue
+        if lower == "как":
+            # «Знаю, как это сделать» needs a comma; «работает как вол» and
+            # «как будто» are comparisons and must stay untouched.
+            next_word = index.next(match.end()).lower()
+            if next_word in {"будто", "бы", "словно", "то", "раз", "следует", "обычно", "правило", "всегда", "минимум", "максимум", "никто", "ничто"}:
+                continue
+            if next_word and is_adjective_like(next_word):
+                continue
         _add_comma(
             edits,
             text,
@@ -874,7 +966,24 @@ def _add_greeting_comma(
         index, char = _next_significant(text, end)
         if index >= len(text):
             return
-        if char in ",.!?…;:—–":
+        # A bracket, a smiley or a line break after a greeting is not a place
+        # for a comma: «Привет)» and «Привет\nкак дела» stay readable.
+        if char in ",.!?…;:—–)]}\n\r":
+            return
+        if char in "«\"'":
+            return
+        following = WordIndex(text).next_match(end)
+        if following is None:
+            return
+        word = following.group(0)
+        lower = word.lower()
+        # «Привет всем» and «Привет ещё раз» are greetings, not addresses:
+        # the comma is only added before a name or before a new clause.
+        if not (
+            word[:1].isupper()
+            or is_first_name(word)
+            or lower in _GREETING_CONTINUATIONS
+        ):
             return
         edits.append(
             Insertion(end, ",", "greeting", f"Запятая после «{phrase}»")
@@ -902,30 +1011,53 @@ def _add_direct_address_comma(
     if not name_match:
         return
     name = name_match.group(0)
-    if not name[:1].isupper() or name.lower() in PERSONAL_PRONOUNS:
+    # A lowercase name is only accepted when it is an unambiguous first name;
+    # «привет маша» must become «Привет, Маша, ...».
+    if not name[:1].isupper() and not is_first_name(name):
+        return
+    if name.lower() in PERSONAL_PRONOUNS:
         return
     if name.lower() in QUESTION_WORDS or name.lower() in {"как", "что", "это", "вот", "ну"}:
+        return
+    if name.lower() in _PREPOSITION_WORDS:
         return
     # Must be the same sentence as the greeting: «Привет! Как дела?» is not an
     # address, while «Привет, Маша, как дела?» is.
     between_greeting_and_name = text[after_greeting : name_match.start()]
     if re.search(r"[.!?…]", between_greeting_and_name):
         return
-    following = index.next_match(name_match.end())
+    # An address may consist of several capitalised words: «Привет, Иван
+    # Петров, как дела?».  Extend the span over a short run of names.
+    name_end = name_match.end()
+    cursor = name_end
+    words_added = 0
+    while words_added < 2:
+        following = index.next_match(cursor)
+        if following is None:
+            break
+        gap = text[cursor : following.start()]
+        if not gap or gap.strip() or re.search(r"[,.;:!?…\n]", gap):
+            break
+        word = following.group(0)
+        if not word[:1].isupper() or word.lower() in QUESTION_WORDS:
+            break
+        name_end = following.end()
+        cursor = name_end
+        words_added += 1
+    following = index.next_match(name_end)
     if not following:
         return
-    between = text[name_match.end() : following.start()]
-    if re.search(r"[,.;:!?…]", between):
+    between = text[name_end : following.start()]
+    if re.search(r"[,.;:!?…\n]", between):
         return
-    # A multi-word name must not be split by an address comma: «Привет, Иван
-    # Петров» is correct, «Привет, Иван, Петров» is not.
     if following.group(0)[:1].isupper():
+        # «Привет, Иван Петров» at the end of a phrase: nothing to separate.
         return
-    if intersecting_span(name_match.start(), name_match.end(), spans):
+    if intersecting_span(name_match.start(), name_end, spans):
         return
     edits.append(
         Insertion(
-            name_match.end(),
+            name_end,
             ",",
             "direct-address",
             "Запятая после обращения",
@@ -1090,10 +1222,13 @@ def _add_fronted_clause_comma(
         stripped_start += 1
     if stripped_start >= len(text):
         return
-    prefix = text[stripped_start : stripped_start + 160]
+    prefix = text[stripped_start : stripped_start + 200]
     match = re.match(
-        r"(?i)(если|когда|хотя|поскольку|чтобы|несмотря\s+на\s+то\s+что|"
-        r"в\s+связи\s+с\s+тем\s+что|до\s+того\s+как|после\s+того\s+как)\b",
+        r"(?i)(несмотря\s+на\s+то\s+что|в\s+связи\s+с\s+тем\s+что|"
+        r"для\s+того\s+чтобы|с\s+тем\s+чтобы|вместо\s+того\s+чтобы|"
+        r"ради\s+того\s+чтобы|до\s+того\s+как|после\s+того\s+как|"
+        r"перед\s+тем\s+как|в\s+то\s+время\s+как|"
+        r"если|когда|хотя|поскольку|чтобы|так\s+как)\b",
         prefix,
     )
     if not match:
@@ -1174,58 +1309,185 @@ def capitalize_sentences(text: str) -> str:
         if intersecting_span(index, index + 1, spans):
             return
         char = text[index]
-        if char in "А-ЯЁ" or not ("а" <= char <= "я" or char == "ё"):
+        if not ("а" <= char <= "я" or char == "ё"):
             return
         changes.append((index, char.upper()))
 
-    # Beginning of the text, allowing leading whitespace and opening quotes.
-    i = 0
-    while i < len(text) and (text[i].isspace() or text[i] in "«(\"'"):
-        i += 1
-    while i < len(text) and not _CYR_FIRST.match(text[i]):
-        if text[i].isalpha() and (("A" <= text[i] <= "Z") or ("a" <= text[i] <= "z")):
-            break
-        if text[i].isspace():
-            break
-        i += 1
-    if i < len(text) and _CYR_FIRST.match(text[i]):
-        _capitalize_at(i)
+    def _first_letter_from(position: int) -> int:
+        """Skip spaces and opening punctuation, return the first letter index."""
+        index = position
+        while index < len(text) and text[index] in " \t\n\r«\"'([{—–-•*":
+            index += 1
+        # Numeric list markers: «1. текст», «2) текст».
+        marker = re.match(r"\d{1,2}[.)]\s+", text[position:])
+        if marker:
+            index = position + marker.end()
+        return index
 
-    # After sentence-ending punctuation, including ellipsis.
+    # Beginning of the text.
+    start = _first_letter_from(0)
+    if start < len(text) and _CYR_FIRST.match(text[start]):
+        _capitalize_at(start)
+
+    # New sentences after ., !, ?, … (including closing quotes/brackets).
     for match in re.finditer(r"([.!?…]+)([\"»”')\]]*)([ \t]*\n?[ \t]*)", text):
         punctuation_start, punctuation_end = match.span(1)
         if intersecting_span(punctuation_start, punctuation_end, spans):
             continue
         if match.group(1) == "." and _is_abbreviation_period(text, punctuation_start):
             continue
-        index = match.end()
-        while index < len(text) and text[index] in "«(\"'":
-            index += 1
+        index = _first_letter_from(match.end())
         if index >= len(text) or not _CYR_FIRST.match(text[index]):
             continue
         _capitalize_at(index)
 
+    # Every new line starts a sentence unless the previous line continues it
+    # with a comma, a colon or a dash.  Items of a plain list that follows a
+    # «Список:» intro line stay lowercase.
+    lines = text.split("\n")
+    offset = 0
+    for index, line in enumerate(lines):
+        if index:
+            previous_line = lines[index - 1].rstrip()
+            continues = previous_line.endswith((",", ";", ":", "—", "–", "-", "("))
+            list_context = False
+            probe = index - 1
+            steps = 0
+            while probe >= 0 and steps < 6:
+                candidate = lines[probe].rstrip()
+                if not candidate.strip():
+                    break
+                if candidate.endswith(":"):
+                    list_context = True
+                    break
+                probe -= 1
+                steps += 1
+            if not continues and not list_context and line.strip():
+                position = offset
+                if not intersecting_span(max(0, position - 1), position + 1, spans):
+                    start = _first_letter_from(position)
+                    if start < len(text) and _CYR_FIRST.match(text[start]):
+                        _capitalize_at(start)
+        offset += len(line) + 1
+
+    # Direct speech after a colon is a new sentence: «Она сказала: «Привет»».
+    for match in re.finditer(r":[ \t]*([«\"])(?=[ \t]*[а-яё])", text):
+        index = _first_letter_from(match.end())
+        if index < len(text) and _CYR_FIRST.match(text[index]):
+            _capitalize_at(index)
+
     if not changes:
         return text
     result = text
-    for index, replacement in sorted(changes, reverse=True):
+    for index, replacement in sorted(set(changes), reverse=True):
         result = result[:index] + replacement + result[index + 1 :]
     return result
+
+
+def capitalize_proper_nouns(text: str) -> str:
+    """Capitalise unambiguous names that were typed in lowercase.
+
+    Only curated, unambiguous entries are used: «москва», «санкт-петербурге»,
+    «россия», «маша».  Words like «вера», «надежда», «курган» or «чили» stay
+    untouched because they are also ordinary words.
+    """
+    if not text:
+        return text
+    spans = find_protected_spans(text)
+    spans = [span for span in spans if span.kind not in {"code", "url", "email", "path"}]
+    tokens = [m for m in _WORD_RE.finditer(text)]
+    changes: list[tuple[int, int, str]] = []
+    skip_until = 0
+    for position, match in enumerate(tokens):
+        if match.start() < skip_until:
+            continue
+        word = match.group(0)
+        if intersecting_span(match.start(), match.end(), spans):
+            continue
+        if not word or word[0].isupper() or word.isupper():
+            continue
+        if not _CYR_FIRST.match(word[0]):
+            continue
+        # Multi-word toponyms: «нижний новгород» -> «Нижний Новгород».
+        matched_multi = False
+        for extra in (1, 2):
+            if position + extra >= len(tokens):
+                continue
+            parts = [tokens[position + index].group(0) for index in range(extra + 1)]
+            span_start = tokens[position].start()
+            span_end = tokens[position + extra].end()
+            if intersecting_span(span_start, span_end, spans):
+                continue
+            gap_ok = all(
+                text[tokens[position + index].end() : tokens[position + index + 1].start()].strip() == ""
+                for index in range(extra)
+            )
+            if not gap_ok:
+                continue
+            candidate = " ".join(part.lower() for part in parts)
+            candidate_lemmas = " ".join(lemma_of(part) for part in parts)
+            if candidate in _MULTIWORD_PROPER or candidate_lemmas in _MULTIWORD_PROPER:
+                changes.append((span_start, span_end, " ".join(part.capitalize() for part in parts)))
+                skip_until = span_end
+                matched_multi = True
+                break
+        if matched_multi:
+            continue
+        lower = word.lower()
+        if lower in _MULTIWORD_PROPER:
+            continue
+        lemma = lemma_of(word)
+        if not should_capitalize(lemma) and not should_capitalize(lower):
+            continue
+        if "-" in word:
+            replacement = "-".join(
+                part[:1].upper() + part[1:] if part else part
+                for part in word.split("-")
+            )
+        else:
+            replacement = word[:1].upper() + word[1:]
+        if replacement != word:
+            changes.append((match.start(), match.end(), replacement))
+    if not changes:
+        return text
+    result = text
+    for start, end, replacement in sorted(changes, reverse=True):
+        result = result[:start] + replacement + result[end:]
+    return result
+
+
+_MULTIWORD_PROPER: frozenset[str] = frozenset(
+    name for name in (*CITIES, *COUNTRIES) if " " in name
+)
+
+
+_ABBREVIATION_CONTINUATIONS = frozenset(
+    {"и", "а", "но", "или", "либо", "то", "же", "ещё", "еще", "также"}
+)
 
 
 def _is_abbreviation_period(text: str, period_index: int) -> bool:
     # Ellipsis is a sentence boundary, not an abbreviation.
     if period_index >= 2 and text[period_index - 1 : period_index + 1] == "..":
         return False
-    match = re.search(r"([А-Яа-яЁёA-Za-z]+)\.$", text[max(0, period_index - 12) : period_index + 1])
+    preceding = text[max(0, period_index - 14) : period_index + 1]
+    match = re.search(r"([А-Яа-яЁёA-Za-z]+)\.$", preceding)
     if not match:
         return False
     word = match.group(1)
-    if len(word) == 1:
+    # «И. И. Иванов», «т. е.», «г. Москва»: one or two letters before a dot are
+    # initials or a short abbreviation, never a finished sentence.
+    if len(word) <= 2:
+        # «…и т.д. Потом позвони»: the abbreviation closes the sentence.  Only
+        # «т.д.»/«т.п.»/«т.е.» are ambiguous, and a following conjunction («и
+        # т.д. и т.п.») tells us the sentence continues.
+        tail = text[max(0, period_index - 3) : period_index]
+        if re.fullmatch(r"[тТ]\.\s*[дпДП]", tail):
+            following = re.match(r"[ \t]+([А-Яа-яЁёA-Za-z]+)", text[period_index + 1 :])
+            if following and following.group(1).lower() not in _ABBREVIATION_CONTINUATIONS:
+                return False
         return True
-    if word.lower() in {"т", "д", "п", "им", "ул", "г", "гг", "вв", "рис", "стр", "др", "проф"}:
-        return True
-    return False
+    return is_abbreviation(word)
 
 
 def _last_sentence(text: str) -> str:
@@ -1270,7 +1532,22 @@ def ensure_final_punctuation(text: str, protected_kinds: set[str] | None = None)
         if first in QUESTION_WORDS and not (
             first == "как"
             and len(first_words) > 1
-            and first_words[1] in {"известно", "правило", "обычно", "всегда", "минимум", "максимум"}
+            and first_words[1]
+            in {
+                "известно",
+                "правило",
+                "обычно",
+                "всегда",
+                "минимум",
+                "максимум",
+                "будто",
+                "бы",
+                "словно",
+                "раз",
+                "следует",
+                "нибудь",
+                "никак",
+            }
         ):
             question = True
         # «Когда я был маленький, я любил рисовать» is a statement with a

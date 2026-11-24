@@ -24,7 +24,6 @@ TOKEN_QUERY = 0x0008
 TokenElevation = 20
 ASFW_ANY = -1
 ES_PASSWORD = 0x0020
-EM_GETPASSWORDCHAR = 0x00D0
 GWL_STYLE = -16
 
 SENSITIVE_PROCESS_NAMES = {
@@ -269,20 +268,19 @@ def get_focused_child_hwnd(foreground_hwnd: int | None = None) -> int:
 
 
 def is_password_control(hwnd: int) -> bool:
+    """True only for a classic Edit control created with the password style.
+
+    ``EM_GETPASSWORDCHAR`` is deliberately not used as a signal: Windows
+    documents its return value as *undefined* when the control does not have
+    ``ES_PASSWORD``, and some toolkits (WinForms multiline TextBox, Delphi)
+    return a non-zero value there.  Relying on it would reject ordinary fields.
+    UIA ``IsPassword`` and the sensitive-window checks cover the remaining
+    cases, and both are applied before any text is read.
+    """
     if not hwnd:
         return False
-    class_name = window_class(hwnd).lower()
     style = int(user32.GetWindowLongW(hwnd, GWL_STYLE) or 0)
-    if style & ES_PASSWORD:
-        return True
-    if "edit" in class_name or "richedit" in class_name:
-        try:
-            char = int(user32.SendMessageW(hwnd, EM_GETPASSWORDCHAR, 0, 0))
-            if char:
-                return True
-        except Exception:
-            pass
-    return False
+    return bool(style & ES_PASSWORD)
 
 
 def is_sensitive_window(info: ForegroundInfo | None = None) -> bool:

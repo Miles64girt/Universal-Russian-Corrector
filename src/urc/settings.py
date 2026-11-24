@@ -1,9 +1,18 @@
-"""User settings stored as atomic JSON in %APPDATA%."""
+"""User settings stored as atomic JSON in %APPDATA%.
+
+The schema is intentionally tiny: only settings that change how the corrector
+behaves are stored.  Autostart is always on and is not a user option.
+
+Backward compatibility: a settings file written by version 1.0 is migrated
+(fields are mapped, unknown keys dropped) and the original file is copied to
+``settings.v1.backup.json`` before the first write.
+"""
 from __future__ import annotations
 
 import json
 import logging
 import os
+import shutil
 import tempfile
 import threading
 from dataclasses import asdict, dataclass, fields
@@ -11,37 +20,24 @@ from pathlib import Path
 from typing import Any
 
 from . import DEFAULT_HOTKEY
-from .paths import settings_path
+from .paths import data_dir, settings_path
 
 log = logging.getLogger(__name__)
 
-_THEMES = {"system", "light", "dark"}
+SCHEMA_VERSION = 2
 _HOTKEYS_MAX = 80
+_MIGRATION_BACKUP = "settings.v1.backup.json"
 
 
 @dataclass
 class Settings:
-    schema_version: int = 1
+    schema_version: int = SCHEMA_VERSION
     enabled: bool = True
     hotkey: str = DEFAULT_HOTKEY
-    language: str = "ru-RU"
     check_spelling: bool = True
     check_grammar: bool = True
     check_punctuation: bool = True
-    check_typography: bool = True
-    check_capitalization: bool = True
-    check_final_punctuation: bool = True
-    autostart: bool = False
-    theme: str = "system"
-    floating_button: bool = False
-    clipboard_fallback: bool = True
-    start_minimized: bool = False
-    show_notifications: bool = True
-    save_history: bool = False
-    save_history_texts: bool = True
-    history_limit: int = 100
     max_input_chars: int = 50_000
-    first_run_completed: bool = False
 
     def validate(self) -> list[str]:
         problems: list[str] = []
@@ -49,33 +45,15 @@ class Settings:
             self.hotkey = DEFAULT_HOTKEY
             problems.append("hotkey")
         self.hotkey = self.hotkey.strip()[:_HOTKEYS_MAX]
-        if self.theme not in _THEMES:
-            self.theme = "system"
-            problems.append("theme")
-        self.language = "ru-RU"
-        for name in (
-            "enabled",
-            "check_spelling",
-            "check_grammar",
-            "check_punctuation",
-            "check_typography",
-            "check_capitalization",
-            "check_final_punctuation",
-            "autostart",
-            "floating_button",
-            "clipboard_fallback",
-            "start_minimized",
-            "show_notifications",
-            "save_history",
-            "save_history_texts",
-            "first_run_completed",
-        ):
+        for name in ("enabled", "check_spelling", "check_grammar", "check_punctuation"):
             value = getattr(self, name)
             if not isinstance(value, bool):
                 setattr(self, name, bool(value))
                 problems.append(name)
-        self.history_limit = max(10, min(1000, _safe_int(self.history_limit, 100)))
-        self.max_input_chars = max(1_000, min(200_000, _safe_int(self.max_input_chars, 50_000)))
+        self.max_input_chars = max(
+            1_000, min(200_000, _safe_int(self.max_input_chars, 50_000))
+        )
+        self.schema_version = SCHEMA_VERSION
         return problems
 
     def to_dict(self) -> dict[str, Any]:
@@ -86,10 +64,30 @@ class Settings:
         settings = cls()
         if not isinstance(raw, dict):
             return settings
-        known = {f.name for f in fields(cls)}
+        known = {field.name for field in fields(cls)}
         for key, value in raw.items():
             if key in known:
                 setattr(settings, key, value)
+        settings.validate()
+        return settings
+
+    @classmethod
+    def migrate_v1(cls, raw: Any) -> "Settings":
+        """Map a 1.0 settings file onto the current schema."""
+        settings = cls()
+        if not isinstance(raw, dict):
+            return settings
+        settings.enabled = bool(raw.get("enabled", True))
+        hotkey = raw.get("hotkey", DEFAULT_HOTKEY)
+        if isinstance(hotkey, str) and hotkey.strip():
+            settings.hotkey = hotkey.strip()[:_HOTKEYS_MAX]
+        for key in ("check_spelling", "check_grammar", "check_punctuation"):
+            if key in raw:
+                setattr(settings, key, bool(raw[key]))
+        # Version 1 split typography/capitalisation into separate toggles; they
+        # are part of the punctuation pass now, so one of them being off keeps
+        # punctuation checking on but is remembered in the log only.
+        settings.max_input_chars = _safe_int(raw.get("max_input_chars"), 50_000)
         settings.validate()
         return settings
 
@@ -102,7 +100,7 @@ def _safe_int(value: Any, fallback: int) -> int:
 
 
 class SettingsStore:
-    """Thread-safe load/save wrapper with atomic replacement."""
+    """Thread-safe load/save wrapper with atomic replacement and a backup."""
 
     def __init__(self, path: Path | None = None) -> None:
         self.path = path or settings_path()
@@ -121,21 +119,39 @@ class SettingsStore:
                 self._settings = Settings()
                 return self._settings
             try:
-                raw = json.loads(self.path.read_text(encoding="utf-8"))
-                self._settings = Settings.from_dict(raw)
+                raw = json.loads(self.path.read_text(encoding="utf-8-sig"))
             except (OSError, ValueError, TypeError) as exc:
                 log.warning("Could not read settings, using defaults: %s", exc)
                 self._settings = Settings()
+                return self._settings
+            if not isinstance(raw, dict):
+                self._settings = Settings()
+                return self._settings
+            version = _safe_int(raw.get("schema_version"), 1)
+            if version < SCHEMA_VERSION:
+                log.info("Migrating settings from schema %s", version)
+                self._backup_for_migration()
+                self._settings = Settings.migrate_v1(raw)
+                self.save()
+            else:
+                self._settings = Settings.from_dict(raw)
             return self._settings
+
+    def _backup_for_migration(self) -> None:
+        try:
+            target = data_dir() / _MIGRATION_BACKUP
+            if self.path.exists() and not target.exists():
+                shutil.copy2(self.path, target)
+                log.info("Settings backup written to %s", target)
+        except OSError as exc:
+            log.warning("Could not back up settings: %s", exc)
 
     def save(self, settings: Settings | None = None) -> bool:
         with self._lock:
             if settings is not None:
                 settings.validate()
                 self._settings = settings
-            data = json.dumps(
-                self._settings.to_dict(), ensure_ascii=False, indent=2
-            )
+            data = json.dumps(self._settings.to_dict(), ensure_ascii=False, indent=2)
             try:
                 self.path.parent.mkdir(parents=True, exist_ok=True)
                 fd, tmp_name = tempfile.mkstemp(

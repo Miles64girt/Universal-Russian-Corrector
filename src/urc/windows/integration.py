@@ -15,7 +15,6 @@ import time
 from dataclasses import dataclass, field
 from typing import Literal
 
-from ..models import CaretProbe
 from . import api, clipboard, input_sender, uia
 
 log = logging.getLogger(__name__)
@@ -624,38 +623,4 @@ def undo_last(
     raise IntegrationError(
         "undo_failed",
         "Не удалось надёжно восстановить исходный текст. Нажмите Ctrl+Z в приложении.",
-    )
-
-
-def probe_caret() -> CaretProbe:
-    """Return a screen position for the optional floating button.
-
-    This deliberately avoids requesting text; it is only shown for an editable
-    non-password field in a foreground window.
-    """
-    foreground = api.get_foreground_info()
-    if (
-        not foreground.hwnd
-        or not api.is_window_foreground(foreground.hwnd)
-        or api.is_sensitive_window(foreground)
-    ):
-        return CaretProbe()
-    control = uia.get_focused_control()
-    if not control or control.is_password or not control.editable or control.is_offscreen:
-        return CaretProbe()
-    rect = uia.caret_rect(control)
-    if not rect:
-        return CaretProbe()
-    left, top, right, bottom = rect
-    if right <= left or bottom <= top:
-        return CaretProbe()
-    x = min(max(0, right - 32), 10_000)
-    y = min(max(0, bottom + 8), 10_000)
-    return CaretProbe(
-        visible=True,
-        left=x,
-        top=y,
-        width=32,
-        height=32,
-        hwnd=foreground.hwnd,
     )

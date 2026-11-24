@@ -11,6 +11,13 @@ CaptureMethod = Literal["uia_value", "uia_text", "uia_selection", "clipboard"]
 
 @dataclass(frozen=True)
 class CorrectionOptions:
+    """Which rule layers run for one correction.
+
+    ``typography`` is always on: whitespace normalisation is not an optional
+    extra but part of writing a correct sentence.  ``capitalize`` and
+    ``final_punctuation`` follow the single "Пунктуация" switch.
+    """
+
     spelling: bool = True
     grammar: bool = True
     punctuation: bool = True
@@ -23,13 +30,14 @@ class CorrectionOptions:
 
     @classmethod
     def from_settings(cls, settings: Any) -> "CorrectionOptions":
+        punctuation = bool(settings.check_punctuation)
         return cls(
             spelling=bool(settings.check_spelling),
             grammar=bool(settings.check_grammar),
-            punctuation=bool(settings.check_punctuation),
-            typography=bool(settings.check_typography),
-            capitalize=bool(settings.check_capitalization),
-            final_punctuation=bool(settings.check_final_punctuation),
+            punctuation=punctuation,
+            typography=True,
+            capitalize=punctuation,
+            final_punctuation=punctuation,
             max_chars=int(settings.max_input_chars),
             use_languagetool=True,
             language="ru-RU",
@@ -80,20 +88,8 @@ class CorrectionResult:
 
 
 @dataclass
-class CaretProbe:
-    """Information for the optional floating button (screen coordinates)."""
-
-    visible: bool = False
-    left: int = 0
-    top: int = 0
-    width: int = 0
-    height: int = 0
-    hwnd: int = 0
-
-
-@dataclass
 class TargetInfo:
-    """Serializable target-window information (safe to keep in history)."""
+    """Serializable target-window information (safe to log, never the text)."""
 
     hwnd: int = 0
     pid: int = 0

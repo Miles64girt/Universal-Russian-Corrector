@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "universal-russian-corrector"
-version = "1.0.0"
+version = "1.1.0"
 description = "Локальный системный корректор русского текста для Windows 11"
 readme = "README.md"
 requires-python = ">=3.11"

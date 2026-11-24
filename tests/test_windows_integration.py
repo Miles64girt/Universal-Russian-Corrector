@@ -167,10 +167,32 @@ def test_normalize_newlines():
     assert integration.restore_newlines(normalized, style) == "а\r\nб"
 
 
-def test_caret_probe_hides_for_password(safe_environment, monkeypatch):
-    monkeypatch.setattr(integration.uia, "get_focused_control", lambda: _control(is_password=True))
-    assert integration.probe_caret().visible is False
+def test_capture_rejects_password_field(safe_environment, monkeypatch):
+    # The optional floating button was removed with the redesign, so the
+    # password guard is asserted on the capture path instead.
+    monkeypatch.setattr(
+        integration.uia, "get_focused_control", lambda: _control(is_password=True)
+    )
+    with pytest.raises(integration.IntegrationError) as exc:
+        integration.capture(allow_clipboard_fallback=False)
+    assert exc.value.code == "password_field"
 
 
 def test_app_name_mapping():
     assert integration.app_display_name(_foreground(process="telegram.exe")) == "Telegram"
+
+
+def test_password_style_is_detected(monkeypatch):
+    monkeypatch.setattr(api.user32, "GetWindowLongW", lambda hwnd, index: 0x00000020)
+    assert api.is_password_control(123) is True
+
+
+def test_ordinary_multiline_edit_is_not_a_password(monkeypatch):
+    # WinForms multiline TextBox has style 0x56010044, and EM_GETPASSWORDCHAR
+    # returns 1 even though the field is a normal one.  The style must decide.
+    monkeypatch.setattr(api.user32, "GetWindowLongW", lambda hwnd, index: 0x56010044)
+    assert api.is_password_control(123) is False
+
+
+def test_zero_handle_is_not_a_password():
+    assert api.is_password_control(0) is False

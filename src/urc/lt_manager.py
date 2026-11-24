@@ -209,8 +209,12 @@ class LanguageToolManager:
             creationflags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
         cmd = [
             str(java),
-            "-Xms96m",
-            "-Xmx768m",
+            # A single desktop user never needs a large heap: the Russian rule
+            # set fits comfortably in 512 MB, and the lower cap keeps the
+            # application light when it idles in the notification area.
+            "-Xms64m",
+            "-Xmx448m",
+            "-XX:MaxMetaspaceSize=176m",
             "-XX:+UseSerialGC",
             "-cp",
             str(jar),
@@ -284,8 +288,10 @@ class LanguageToolManager:
             [
                 "maxTextLength=20000",
                 "maxTextHardLength=60000",
-                "maxCheckThreads=2",
-                "cacheSize=500",
+                # The corrector is a single-user desktop tool; one check thread
+                # keeps the JVM footprint at a minimum.
+                "maxCheckThreads=1",
+                "cacheSize=200",
                 "cacheTTLSeconds=300",
                 "requestLimit=1200",
                 "requestLimitPeriodInSeconds=60",

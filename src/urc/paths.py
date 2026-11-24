@@ -38,10 +38,17 @@ def resource_dir() -> Path:
 
 
 def data_dir() -> Path:
-    """Per-user writable data directory (never next to Program Files)."""
+    """Per-user writable data directory (never next to Program Files).
+
+    The path is always absolute: LanguageTool is started with its own working
+    directory, so a relative ``URC_DATA_DIR`` (used by tests and tools) must be
+    resolved before it is passed to the Java process.
+    """
     override = os.environ.get("URC_DATA_DIR")
     if override:
         path = Path(override).expanduser()
+        if not path.is_absolute():
+            path = path.resolve()
     else:
         base = os.environ.get("APPDATA") or str(Path.home() / "AppData" / "Roaming")
         path = Path(base) / APP_ID
@@ -57,10 +64,6 @@ def logs_dir() -> Path:
 
 def settings_path() -> Path:
     return data_dir() / "settings.json"
-
-
-def history_db_path() -> Path:
-    return data_dir() / "history.sqlite3"
 
 
 def lt_config_path() -> Path:

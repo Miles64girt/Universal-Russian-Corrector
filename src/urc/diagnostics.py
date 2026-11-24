@@ -56,7 +56,7 @@ def collect() -> dict:
             "ok": True,
             "enabled": store.settings.enabled,
             "hotkey": store.settings.hotkey,
-            "history_enabled": store.settings.save_history,
+            "schema_version": store.settings.schema_version,
         }
     except Exception:
         checks["settings"] = {"ok": False, "error": traceback.format_exc(limit=2)}

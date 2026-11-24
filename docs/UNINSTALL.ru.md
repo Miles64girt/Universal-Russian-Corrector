@@ -1,27 +1,40 @@
 # Удаление
 
-1. Выйдите из приложения: меню значка в области уведомлений → «Выход».
-2. Откройте «Параметры Windows» → «Приложения» → «Установленные приложения»,
-   найдите **Universal Russian Corrector** и нажмите «Удалить».
-   Либо запустите `unins000.exe` из папки установки.
-3. Установщик удалит программу. После удаления он спросит, удалить ли настройки
-   и историю. Если ответить «Да», будет удалена папка
-   `%APPDATA%\UniversalRussianCorrector` со всеми локальными записями.
-4. Убедитесь, что в области уведомлений не осталось значка.
-5. Если автозапуск был включён, установщик удаляет запись из
-   `HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run`.
-   При необходимости проверьте её вручную в редакторе реестра.
+## Штатное удаление
 
-## Если приложение не удаляется
+1. «Параметры Windows → Приложения → Установленные приложения».
+2. Найдите **Universal Russian Corrector** → **Удалить**.
+3. Ответьте на вопрос об удалении настроек:
+   - **Да** — папка `%APPDATA%\UniversalRussianCorrector` удаляется;
+   - **Нет** — настройки остаются для будущей установки.
 
-- Завершите `UniversalRussianCorrector.exe` в Диспетчере задач.
-- Проверьте, не запущен ли LanguageTool (`javaw.exe` в папке установки).
-  При штатном выходе он завершается сам; Job Object завершает дочерний процесс
-  даже при аварийном закрытии приложения.
-- Перезагрузите Windows и повторите удаление.
+Удаление не требует прав администратора.
 
-## Что остаётся после удаления
+## Что удаляется установщиком
 
-Если отказаться от удаления данных, папка `%APPDATA%\UniversalRussianCorrector`
-останется с настройками и историей. Её можно удалить вручную после выхода из
-приложения. Журналы находятся в подпапке `logs`.
+- файлы программы: `%LOCALAPPDATA%\Universal Russian Corrector`;
+- ярлыки в меню «Пуск» и на рабочем столе;
+- запись автозапуска
+  `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\UniversalRussianCorrector`;
+- запущенный процесс приложения (`taskkill`);
+- папка `docs` внутри программы.
+
+## Что остаётся
+
+- `%APPDATA%\UniversalRussianCorrector\settings.json` и журналы — только если
+  при удалении выбрано «Нет»;
+- Java-процесс LanguageTool завершается вместе с приложением через Job Object;
+  если Windows не успела закрыть его, `taskkill` установщика завершит
+  приложение, а JVM завершается вместе с ним.
+
+## Ручная чистка (если установщик недоступен)
+
+```powershell
+Stop-Process -Name UniversalRussianCorrector -ErrorAction SilentlyContinue
+Remove-Item -Recurse -Force "$env:LOCALAPPDATA\Universal Russian Corrector"
+Remove-Item -Recurse -Force "$env:APPDATA\UniversalRussianCorrector"
+Remove-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run" `
+  -Name UniversalRussianCorrector -ErrorAction SilentlyContinue
+```
+
+Не удаляйте `%APPDATA%\UniversalRussianCorrector`, если настройки ещё нужны.

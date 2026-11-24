@@ -216,13 +216,20 @@ def test_options_disable(engine):
 
 
 def test_ambiguous_spelling_not_guessed_without_ranker(engine, monkeypatch):
-    # If the frequency list cannot be loaded, the ranker must decline.
+    # Without the frequency list ordinary ambiguity must be declined.
+    # (A word from the curated typo list is still repaired: that list is not a
+    # statistical guess.)
     import urc.correction.spelling as spelling
 
     monkeypatch.setattr(spelling, "_SCORES", {})
     monkeypatch.setattr(spelling, "_LOAD_FAILED", True)
-    monkeypatch.setattr(spelling, "_OVERRIDES", {})
-    assert spelling.choose_spelling("превет", ["привет", "привить", "принять"]) is None
+    monkeypatch.setattr(spelling, "_INDEX", {})
+    assert (
+        spelling.choose_spelling(
+            "канфета", ["конфета", "конфетка", "конфеты"]
+        )
+        is None
+    )
 
 
 def test_spelling_ranker_context():

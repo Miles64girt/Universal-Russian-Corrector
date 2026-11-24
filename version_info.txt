@@ -1,8 +1,8 @@
 # UTF-8
 VSVersionInfo(
   ffi=FixedFileInfo(
-    filevers=(1, 0, 0, 0),
-    prodvers=(1, 0, 0, 0),
+    filevers=(1, 1, 0, 0),
+    prodvers=(1, 1, 0, 0),
     mask=0x3f,
     flags=0x0,
     OS=0x40004,
@@ -18,12 +18,12 @@ VSVersionInfo(
           [
             StringStruct('CompanyName', 'Universal Russian Corrector'),
             StringStruct('FileDescription', 'Универсальный корректор русского текста'),
-            StringStruct('FileVersion', '1.0.0.0'),
+            StringStruct('FileVersion', '1.1.0.0'),
             StringStruct('InternalName', 'UniversalRussianCorrector'),
             StringStruct('LegalCopyright', 'Copyright © 2026 Universal Russian Corrector contributors. LGPL third-party components included.'),
             StringStruct('OriginalFilename', 'UniversalRussianCorrector.exe'),
             StringStruct('ProductName', 'Universal Russian Corrector'),
-            StringStruct('ProductVersion', '1.0.0.0'),
+            StringStruct('ProductVersion', '1.1.0.0'),
             StringStruct('Comments', 'Локальный корректор русского текста для Windows 11. Работает без интернета.')
           ]
         )

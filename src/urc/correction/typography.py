@@ -1,4 +1,9 @@
-"""Conservative Russian typography and whitespace cleanup."""
+"""Conservative Russian typography and whitespace cleanup.
+
+Only spacing and punctuation *shape* is touched here: no word is ever
+rewritten.  Code blocks, links, file paths and emoji are excluded by the
+protected-span layer, and leading indentation of a line is preserved.
+"""
 from __future__ import annotations
 
 import re
@@ -9,21 +14,30 @@ from .protection import (
     iter_unprotected_segments,
 )
 
-_WS_RUN = re.compile(r"[ \t]{2,}")
-_SPACE_BEFORE_PUNCT = re.compile(r"[ \t]+([,.;:!?])")
+# Two or more spaces *inside* a line; leading indentation is preserved.
+_WS_RUN = re.compile(r"(?<=\S)[ \t]{2,}")
+_SPACE_BEFORE_PUNCT = re.compile(r"[ \t]+([,.;:!?…])")
 _MISSING_SPACE_AFTER = re.compile(r"([,;:!?])(?=[A-Za-zА-Яа-яЁё0-9@#(\"«])")
 _MISSING_SPACE_AFTER_PERIOD = re.compile(r"(?<=[А-Яа-яЁё]{2})\.(?=[А-ЯЁа-яё])")
-_SPACE_AFTER_OPEN = re.compile(r"([(\[«\"])([ \t]+)")
-_SPACE_BEFORE_CLOSE = re.compile(r"([ \t]+)([)\]}»\"])")
+_SPACE_AFTER_OPEN = re.compile(r"([(\[«])([ \t]+)")
+_SPACE_BEFORE_CLOSE = re.compile(r"([ \t]+)([)\]}»])")
 _REPEATED_COMMA = re.compile(r"([,;])\1+")
 _EM_DASH_SPACING = re.compile(r"(?<=\S)[ \t]*—[ \t]*(?=\S)")
+# «слово - слово» is a dash, but «5-10» and «интернет-магазин» are not.
+_HYPHEN_AS_DASH = re.compile(r"(?<=[А-Яа-яЁёA-Za-z])[ \t]+[-\u2013][ \t]+(?=[А-Яа-яЁёA-Za-z])")
 _TRAILING_BEFORE_NEWLINE = re.compile(r"(?<=\S)[ \t]+(?=\n)")
+_DOUBLE_PERIOD = re.compile(r"(?<!\.)\.\.(?!\.)")
+_PERCENT_SPACE = re.compile(r"(?<=\d)[ \t]+%")
+_GLOBAL_PERCENT = re.compile(r"(\d)[ \t]+(?=%)")
+_SPACE_BEFORE_ELLIPSIS = re.compile(r"[ \t]+\.\.\.")
 
 
 def _transform_segment(text: str, start: int, end: int) -> str:
     segment = text[start:end]
     if not segment:
         return segment
+    segment = _SPACE_BEFORE_ELLIPSIS.sub("...", segment)
+    segment = _DOUBLE_PERIOD.sub(".", segment)
     segment = _WS_RUN.sub(" ", segment)
     segment = _SPACE_BEFORE_PUNCT.sub(r"\1", segment)
     segment = _MISSING_SPACE_AFTER.sub(r"\1 ", segment)
@@ -31,7 +45,9 @@ def _transform_segment(text: str, start: int, end: int) -> str:
     segment = _SPACE_AFTER_OPEN.sub(r"\1", segment)
     segment = _SPACE_BEFORE_CLOSE.sub(r"\2", segment)
     segment = _REPEATED_COMMA.sub(r"\1", segment)
+    segment = _HYPHEN_AS_DASH.sub(" — ", segment)
     segment = _EM_DASH_SPACING.sub(" — ", segment)
+    segment = _PERCENT_SPACE.sub("%", segment)
     segment = _TRAILING_BEFORE_NEWLINE.sub("", segment)
     return segment
 
@@ -42,15 +58,28 @@ def fix_typography(text: str) -> str:
         return text
     spans = find_protected_spans(text)
     if not spans:
-        return _transform_segment(text, 0, len(text))
-    pieces: list[str] = []
-    cursor = 0
-    for start, end in iter_unprotected_segments(text, spans):
-        pieces.append(text[cursor:start])
-        pieces.append(_transform_segment(text, start, end))
-        cursor = end
-    pieces.append(text[cursor:])
-    return "".join(pieces)
+        result = _transform_segment(text, 0, len(text))
+    else:
+        pieces: list[str] = []
+        cursor = 0
+        for start, end in iter_unprotected_segments(text, spans):
+            pieces.append(text[cursor:start])
+            pieces.append(_transform_segment(text, start, end))
+            cursor = end
+        pieces.append(text[cursor:])
+        result = "".join(pieces)
+    if "%" in result:
+        # The number itself is a protected span, so the space before «%» is
+        # normalised separately.  Only structural spans (URLs, paths, code)
+        # block the replacement; the «number» span itself must not.
+        structural = [span for span in spans if span.kind != "number"]
+        result = _GLOBAL_PERCENT.sub(
+            lambda match: match.group(0)
+            if intersecting_span(match.start(), match.end(), structural)
+            else match.group(1),
+            result,
+        )
+    return result
 
 
 def remove_space_before_punctuation_only(text: str, position: int) -> int:

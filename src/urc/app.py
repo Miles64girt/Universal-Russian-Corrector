@@ -43,9 +43,7 @@ def _parse_args(argv: list[str]) -> argparse.Namespace:
 
 def _set_app_user_model_id() -> None:
     try:
-        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(
-            f"{APP_ID}.App.1"
-        )
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(f"{APP_ID}.App.2")
     except Exception:
         pass
 
@@ -110,30 +108,27 @@ def main(argv: list[str] | None = None) -> int:
     app.setOrganizationName("Universal Russian Corrector")
     app.setQuitOnLastWindowClosed(False)
     theme = ThemeManager(app)
-    app.setWindowIcon(theme.app_icon())
+    theme.apply()
 
-    instance = SingleInstance("UniversalRussianCorrector-v1")
+    instance = SingleInstance("UniversalRussianCorrector-v2")
     if not instance.try_acquire():
         log.info("Another instance is already running; activation sent")
         return 0
 
     try:
         settings_store = SettingsStore()
-        theme.apply(settings_store.settings.theme)
         controller = AppController(settings_store)
         window = MainWindow(controller, theme)
         if instance.server is not None:
             _connect_activation(instance.server, window)
         app.aboutToQuit.connect(controller.shutdown)
         app.aboutToQuit.connect(instance.close)
-        if (
-            args.show
-            or not (args.autostart or settings_store.settings.start_minimized)
-            or not QSystemTrayIcon.isSystemTrayAvailable()
-        ):
-            window.show_window()
-        else:
+        # Launched by Windows at logon: stay in the notification area.  A manual
+        # launch always shows the window.
+        if args.autostart and not args.show and QSystemTrayIcon.isSystemTrayAvailable():
             window.hide()
+        else:
+            window.show_window()
         controller.initialize()
         log.info("Application ready")
         return int(app.exec())
