@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "universal-russian-corrector"
+version = "1.0.0"
+description = "Локальный системный корректор русского текста для Windows 11"
+readme = "README.md"
+requires-python = ">=3.11"
+license = {text = "MIT"}
+authors = [{name = "Universal Russian Corrector contributors"}]
+dependencies = [
+    "PySide6>=6.8,<7",
+    "uiautomation>=2.0.20; sys_platform == 'win32'",
+    "pymorphy3>=2.0.4",
+    "pymorphy3-dicts-ru>=2.4",
+]
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+markers = [
+    "integration: tests that require the interactive Windows desktop or local services",
+    "windows: Windows-specific tests",
+]

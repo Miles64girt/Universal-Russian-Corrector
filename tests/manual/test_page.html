@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>URC Manual Test Page</title>
+<style>
+  body { font-family: "Segoe UI", sans-serif; max-width: 900px; margin: 40px auto; background:#f5f7fb; color:#17191e; }
+  h1 { font-size: 26px; }
+  label { display:block; margin: 22px 0 6px; font-weight:600; }
+  textarea, input { width:100%; box-sizing:border-box; padding:12px; font:16px "Segoe UI"; border:1px solid #cbd2dd; border-radius:8px; background:#fff; }
+  textarea { min-height:120px; }
+  .note { color:#5d6675; font-size:14px; }
+  .danger { background:#fff4f2; border:1px solid #f1b5ad; padding:12px; border-radius:8px; margin-top:24px; }
+  [contenteditable] { min-height:80px; border:1px solid #cbd2dd; border-radius:8px; background:#fff; padding:12px; }
+</style>
+</head>
+<body>
+<h1>URC Manual Test Page</h1>
+<p class="note">Локальная страница для ручной проверки. Не отправляет данные в сеть.
+Нажмите Ctrl+Shift+Space после того, как поставите курсор в поле.</p>
+
+<label for="single">1. Обычное поле (весь текст)</label>
+<input id="single" value="привет как дела я сегодня не приду потому что заболел">
+
+<label for="multi">2. Многострочное поле (весь текст)</label>
+<textarea id="multi">Я не знаю что делать но думаю что все будет хорошо
+Он сказал что придет завтра</textarea>
+
+<label for="fragment">3. Выделенный фрагмент</label>
+<input id="fragment" value="Оставь этот текст без изменений. привет как дела я сегодня не приду">
+
+<label for="withlinks">4. Ссылки, числа, эмодзи, имена</label>
+<input id="withlinks" value="Иван Петров смотри https://example.com/a?b=1 и напиши на test@example.com 12.05.2026 😊">
+
+<label>5. contenteditable (выделите фрагмент)</label>
+<div id="editable" contenteditable="true">Это редактируемый блок. привет как дела я сегодня не приду</div>
+
+<div class="danger">
+  <label for="password" style="margin-top:0">6. Поле пароля — корректор должен отказаться</label>
+  <input id="password" type="password" value="do-not-touch">
+  <p class="note">Нажмите горячую клавишу в этом поле. Ожидается уведомление об отказе,
+  значение не меняется.</p>
+</div>
+
+<p class="note">После проверки закройте вкладку. Эта страница не входит в установщик.</p>
+</body>
+</html>

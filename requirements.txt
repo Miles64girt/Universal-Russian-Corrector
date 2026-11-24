@@ -1,0 +1,4 @@
+PySide6==6.12.0
+uiautomation==2.0.29
+pymorphy3==2.0.6
+pymorphy3-dicts-ru==2.4.417150.4580142
