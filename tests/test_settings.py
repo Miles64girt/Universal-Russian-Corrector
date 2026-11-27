@@ -11,6 +11,7 @@ def test_defaults():
     assert settings.check_spelling is True
     assert settings.check_grammar is True
     assert settings.check_punctuation is True
+    assert settings.learning_enabled is True
     assert settings.schema_version == SCHEMA_VERSION
     # There is no theme, history, floating-button or autostart option any more.
     for removed in (
@@ -85,6 +86,41 @@ def test_v1_settings_are_migrated(temp_data_dir):
     backup = temp_data_dir / "settings.v1.backup.json"
     assert backup.is_file()
     assert json.loads(backup.read_text(encoding="utf-8"))["theme"] == "light"
+
+
+def test_learning_switch_roundtrip(temp_data_dir):
+    store = SettingsStore()
+    store.update(learning_enabled=False)
+    assert SettingsStore().settings.learning_enabled is False
+    # «yes» must not silently enable it; only a real boolean counts.
+    store.update(learning_enabled="")
+    assert SettingsStore().settings.learning_enabled is False
+
+
+def test_v2_settings_are_migrated(temp_data_dir):
+    store = SettingsStore()
+    store.path.write_text(
+        json.dumps(
+            {
+                "schema_version": 2,
+                "enabled": True,
+                "hotkey": "Ctrl+Alt+K",
+                "check_spelling": False,
+                "check_grammar": True,
+                "check_punctuation": True,
+                "max_input_chars": 60000,
+            }
+        ),
+        encoding="utf-8",
+    )
+    migrated = SettingsStore()
+    assert migrated.settings.schema_version == SCHEMA_VERSION
+    assert migrated.settings.check_spelling is False
+    assert migrated.settings.hotkey == "Ctrl+Alt+K"
+    assert migrated.settings.max_input_chars == 60000
+    # The new switch defaults to on for an existing profile.
+    assert migrated.settings.learning_enabled is True
+    assert (temp_data_dir / "settings.v2.backup.json").is_file()
 
 
 def test_corrupt_settings_fall_back_to_defaults(temp_data_dir):

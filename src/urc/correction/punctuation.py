@@ -1267,7 +1267,33 @@ def _add_fronted_clause_comma(
         return
 
 
-def apply_punctuation(text: str) -> str:
+def _gate_insertions(
+    text: str, edits: list[Insertion], gate
+) -> list[Insertion]:
+    """Let personal learning withhold insertions the user keeps removing.
+
+    The gate only ever answers for a context (two neighbouring words) and a
+    rule; the Russian rules themselves remain the source of every comma.  A
+    failure inside the gate must never break punctuation, so it is treated as
+    "allowed".
+    """
+    if not edits:
+        return edits
+    index = WordIndex(text)
+    kept: list[Insertion] = []
+    for edit in edits:
+        try:
+            allowed = gate.allow_punctuation(
+                edit.rule, index.prev(edit.position), index.next(edit.position), inserted=edit.text
+            )
+        except Exception:
+            allowed = True
+        if allowed:
+            kept.append(edit)
+    return kept
+
+
+def apply_punctuation(text: str, gate=None) -> str:
     if not text or not text.strip():
         return text
     # Stage 1: greeting comma.  Later boundaries (address/question) must see it.
@@ -1294,6 +1320,8 @@ def apply_punctuation(text: str) -> str:
     _add_homogeneous_noun_commas(text, spans, edits)
     _add_question_boundaries(text, spans, edits)
     _add_fronted_clause_comma(text, spans, edits)
+    if gate is not None:
+        edits = _gate_insertions(text, edits, gate)
     return _apply_insertions(text, edits)
 
 

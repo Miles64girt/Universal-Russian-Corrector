@@ -206,6 +206,87 @@ def _candidate_is_name(word: str) -> bool:
     return False
 
 
+# ---------------------------------------------------------------------------
+# Personal learning hooks.
+#
+# The engine only talks to a duck-typed gate: ``allow_*`` questions and a
+# ``spelling_bonus``.  ``None`` means "pure rules", so every existing call site
+# and every test keeps its exact behaviour.  The gate can only withhold a
+# change; the Russian rules stay the only source of corrections.
+# ---------------------------------------------------------------------------
+def _personal_mapping(personal, word: str) -> str:
+    if personal is None:
+        return ""
+    try:
+        return personal.mapping_for(word) or ""
+    except Exception:
+        return ""
+
+
+def _spelling_bonus(personal):
+    if personal is None:
+        return None
+    return getattr(personal, "spelling_bonus", None)
+
+
+def _spelling_allowed(
+    personal, original: str, replacement: str, left: str, right: str, *, source: str = "stat"
+) -> bool:
+    if personal is None:
+        return True
+    try:
+        return bool(personal.allow_spelling(original, replacement, left, right, source=source))
+    except Exception:
+        return True
+
+
+def _casing_allowed(personal, original: str, replacement: str, left: str, right: str) -> bool:
+    if personal is None:
+        return True
+    try:
+        return bool(personal.allow_casing(original, replacement, left, right))
+    except Exception:
+        return True
+
+
+def _grammar_allowed(personal, original: str, replacement: str, left: str, right: str) -> bool:
+    if personal is None:
+        return True
+    try:
+        return bool(personal.allow_grammar(original, replacement, left, right))
+    except Exception:
+        return True
+
+
+def _punctuation_allowed(personal, rule: str, left: str, right: str, inserted: str = ",") -> bool:
+    if personal is None:
+        return True
+    try:
+        return bool(personal.allow_punctuation(rule, left, right, inserted=inserted))
+    except Exception:
+        return True
+
+
+def _grammar_gate(personal):
+    """Adapter for :func:`grammar.fix_grammar`, which works on word pairs."""
+    if personal is None:
+        return None
+
+    def allow(original: str, replacement: str) -> bool:
+        return _grammar_allowed(personal, original, replacement, "", "")
+
+    return allow
+
+
+def _dash_style(personal) -> str | None:
+    if personal is None:
+        return None
+    try:
+        return personal.dash_style() or None
+    except Exception:
+        return None
+
+
 def _initial_positions(text: str) -> set[int]:
     return sentence_initial_positions(text)
 
@@ -236,6 +317,7 @@ def _filter_lt_matches(
     options: CorrectionOptions,
     spans: list[ProtectedSpan],
     initial_positions: set[int] | None = None,
+    personal: object | None = None,
 ) -> tuple[list[_Edit], int]:
     accepted: list[_Edit] = []
     rejected = 0
@@ -291,11 +373,16 @@ def _filter_lt_matches(
                 rejected += 1
                 continue
             previous_word, next_word = _word_neighbours(text, match.offset, match.end)
+            # A word the user has put back three times gets their own variant
+            # first, so the ranker cannot outvote it.
+            mapping = _personal_mapping(personal, original)
             # LanguageTool sometimes misses the obvious neighbour; the local
             # lexicon contributes one-edit candidates as well.
             pool: list[str] = []
             seen_candidates: set[str] = set()
-            for candidate in list(replacements) + local_candidates(original):
+            for candidate in ([mapping] if mapping else []) + list(replacements) + local_candidates(
+                original
+            ):
                 folded = candidate.casefold().replace("ё", "е")
                 if folded in seen_candidates:
                     continue
@@ -307,6 +394,7 @@ def _filter_lt_matches(
                 previous_word=previous_word,
                 next_word=next_word,
                 sentence_initial=sentence_initial,
+                bonus=_spelling_bonus(personal),
             )
             if not chosen:
                 rejected += 1
@@ -317,12 +405,28 @@ def _filter_lt_matches(
                 rejected += 1
                 continue
             replacement = chosen
+            source = "learned" if mapping and replacement == mapping else "stat"
+            if not _spelling_allowed(
+                personal, original, replacement, previous_word, next_word, source=source
+            ):
+                rejected += 1
+                continue
         elif len(set(replacements)) != 1:
             # Ambiguous non-spelling suggestions are not applied.
             rejected += 1
             continue
         else:
             replacement = replacements[0]
+        if category == "CASING":
+            previous_word, next_word = _word_neighbours(text, match.offset, match.end)
+            if not _casing_allowed(personal, original, replacement, previous_word, next_word):
+                rejected += 1
+                continue
+        elif category in _GRAMMAR_CATEGORIES:
+            previous_word, next_word = _word_neighbours(text, match.offset, match.end)
+            if not _grammar_allowed(personal, original, replacement, previous_word, next_word):
+                rejected += 1
+                continue
         if replacement == original:
             continue
         if not _is_safe_replacement_shape(original, replacement):
@@ -364,6 +468,13 @@ def _filter_lt_matches(
             if _inserted_comma_before_preposition(original, replacement):
                 rejected += 1
                 continue
+            if personal is not None:
+                previous_word, next_word = _word_neighbours(text, match.offset, match.end)
+                if not _punctuation_allowed(
+                    personal, rule_id, previous_word, next_word, inserted=","
+                ):
+                    rejected += 1
+                    continue
         if category == "PUNCTUATION" and replacement.count(",") < original.count(","):
             # Removing a comma is only safe when the author duplicated one
             # («слово,, слово»).  A missing comma is a minor flaw; a deleted
@@ -439,8 +550,9 @@ def _lexical_fixes(
     options: CorrectionOptions,
     spans: list[ProtectedSpan],
     initials: set[int],
+    personal: object | None = None,
 ) -> tuple[list[_Edit], int]:
-    """Curated typo repairs plus a one-edit search for unknown words."""
+    """Curated typos, proven personal corrections and a one-edit lexicon search."""
     fixes: list[_Edit] = []
     rejected = 0
     for match in _WORD_RE.finditer(text):
@@ -452,10 +564,40 @@ def _lexical_fixes(
         if lexicon.is_protected_word(word):
             continue
         original = word
+        previous_word, next_word = _word_neighbours(text, match.start(), match.end())
+        # A correction the user has confirmed three times is deterministic and
+        # runs before the statistical layers.
+        mapping = _personal_mapping(personal, original)
+        if mapping and mapping.casefold() != original.casefold():
+            replacement = _keep_case(original, mapping)
+            if replacement != original:
+                fixes.append(
+                    _Edit(
+                        start=match.start(),
+                        end=match.end(),
+                        replacement=replacement,
+                        rule_id="URC_LEARNED_FIX",
+                        message="Как вы обычно пишете",
+                        category="TYPOS",
+                        issue_type="misspelling",
+                        priority=67,
+                    )
+                )
+            continue
         fix = lexicon.typo_fix(original)
         if fix and fix != original.casefold():
             replacement = _keep_case(original, fix)
             if replacement != original:
+                if not _spelling_allowed(
+                    personal,
+                    original,
+                    replacement,
+                    previous_word,
+                    next_word,
+                    source="curated",
+                ):
+                    rejected += 1
+                    continue
                 fixes.append(
                     _Edit(
                         start=match.start(),
@@ -471,14 +613,19 @@ def _lexical_fixes(
             continue
         if not options.spelling:
             continue
-        previous_word, next_word = _word_neighbours(text, match.start(), match.end())
         suggestion = suggest_local(
             original,
             previous_word=previous_word,
             next_word=next_word,
             sentence_initial=match.start() in initials,
+            bonus=_spelling_bonus(personal),
         )
         if not suggestion or suggestion == original:
+            continue
+        if not _spelling_allowed(
+            personal, original, suggestion, previous_word, next_word, source="stat"
+        ):
+            rejected += 1
             continue
         fixes.append(
             _Edit(
@@ -558,13 +705,21 @@ def _build_changes(original: str, corrected: str) -> list[Change]:
 
 
 class RussianCorrectionEngine:
-    def __init__(self, client: LanguageToolClient | None = None) -> None:
+    def __init__(
+        self, client: LanguageToolClient | None = None, personal: object | None = None
+    ) -> None:
         self.client = client
         self.lt_enabled = client is not None
+        # Optional personal-learning gate.  ``None`` keeps the engine purely
+        # rule based, which is what every test and the self-test use.
+        self.personal = personal
 
     def set_client(self, client: LanguageToolClient | None) -> None:
         self.client = client
         self.lt_enabled = client is not None
+
+    def set_personal(self, personal: object | None) -> None:
+        self.personal = personal
 
     def _collect_lt_matches(
         self, text: str, options: CorrectionOptions
@@ -592,27 +747,28 @@ class RussianCorrectionEngine:
     def _local_pass(self, text: str, options: CorrectionOptions) -> tuple[str, int]:
         """Apply every rule that does not need LanguageTool."""
         rejected = 0
+        personal = self.personal
         spans = find_protected_spans(text)
         initials = _initial_positions(text)
         result = text
         if options.spelling:
-            fixes, rejected = _lexical_fixes(result, options, spans, initials)
+            fixes, rejected = _lexical_fixes(result, options, spans, initials, personal)
             if fixes:
                 result = _apply_edits(result, fixes)
         if options.grammar:
-            result = fix_grammar(result)
+            result = fix_grammar(result, _grammar_gate(personal))
         if options.capitalize:
             result = capitalize_proper_nouns(result)
         if options.typography:
-            result = fix_typography(result)
+            result = fix_typography(result, _dash_style(personal))
         if options.punctuation:
-            result = apply_punctuation(result)
+            result = apply_punctuation(result, personal)
         if options.capitalize:
             result = capitalize_sentences(result)
         if options.final_punctuation:
             result = ensure_final_punctuation(result)
         if options.typography:
-            result = fix_typography(result)
+            result = fix_typography(result, _dash_style(personal))
         return result, rejected
 
     def correct(
@@ -650,7 +806,7 @@ class RussianCorrectionEngine:
             warnings.extend(lt_warnings)
             spans = find_protected_spans(text)
             edits, rejected = _filter_lt_matches(
-                text, matches, options, spans, _initial_positions(text)
+                text, matches, options, spans, _initial_positions(text), self.personal
             )
             if edits:
                 candidate = _apply_edits(text, edits)

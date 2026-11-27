@@ -22,6 +22,7 @@ from PySide6.QtCore import QObject, Signal
 
 from .correction.engine import RussianCorrectionEngine
 from .correction.lt_client import LanguageToolClient
+from .learning import LearningService
 from .models import (
     CorrectionOptions,
     CorrectionOutcome,
@@ -46,6 +47,16 @@ class CorrectTask:
 @dataclass
 class UndoTask:
     token: str
+
+
+@dataclass
+class LearningAcceptTask:
+    token: str
+
+
+@dataclass
+class LearningResetTask:
+    pass
 
 
 @dataclass
@@ -76,19 +87,22 @@ class CorrectionSignals(QObject):
     busy_changed = Signal(bool)
     outcome = Signal(object)
     undo_finished = Signal(object)
+    learning_updated = Signal(object)
+    learning_reset = Signal(object)
 
 
 class CorrectionService:
-    def __init__(self, parent: QObject | None = None) -> None:
+    def __init__(
+        self, parent: QObject | None = None, learning: LearningService | None = None
+    ) -> None:
         self.signals = CorrectionSignals(parent)
         self._queue: queue.Queue[Any] = queue.Queue()
-        self._thread = threading.Thread(
-            target=self._run, name="URC-CorrectionWorker", daemon=True
-        )
-        self._thread.start()
+        self._learning = learning
         self._busy = False
         self._stop = False
-        self._engine = RussianCorrectionEngine(None)
+        self._engine = RussianCorrectionEngine(
+            None, learning.gate if learning is not None else None
+        )
         self._client: LanguageToolClient | None = None
         self._client_url = ""
         self._undo: _UndoSnapshot | None = None
@@ -100,6 +114,12 @@ class CorrectionService:
             collections.OrderedDict()
         )
         self._cache_lock = threading.Lock()
+        # The thread starts last so that it can never observe a half-built
+        # object: opening the learning base happens on that thread immediately.
+        self._thread = threading.Thread(
+            target=self._run, name="URC-CorrectionWorker", daemon=True
+        )
+        self._thread.start()
 
     @property
     def busy(self) -> bool:
@@ -120,6 +140,15 @@ class CorrectionService:
             return None
         self._queue.put(UndoTask(snapshot.token))
         return snapshot.token
+
+    def submit_learning_accept(self, token: str) -> None:
+        """Report a correction the user did not undo in time (weak acceptance)."""
+        if token and self._learning is not None:
+            self._queue.put(LearningAcceptTask(token))
+
+    def submit_learning_reset(self) -> None:
+        if self._learning is not None:
+            self._queue.put(LearningResetTask())
 
     def _valid_undo(self) -> _UndoSnapshot | None:
         with self._undo_lock:
@@ -168,6 +197,7 @@ class CorrectionService:
         except Exception:
             log.warning("COM could not be initialized in the worker", exc_info=True)
 
+        self._open_learning()
         try:
             while not self._stop:
                 task = self._queue.get()
@@ -177,7 +207,12 @@ class CorrectionService:
                     self._execute_correction(task)
                 elif isinstance(task, UndoTask):
                     self._execute_undo(task)
+                elif isinstance(task, LearningAcceptTask):
+                    self._execute_learning_accept(task.token)
+                elif isinstance(task, LearningResetTask):
+                    self._execute_learning_reset()
         finally:
+            self._close_learning()
             try:
                 from .windows.uia import close_uia
 
@@ -195,9 +230,103 @@ class CorrectionService:
         self._busy = value
         self.signals.busy_changed.emit(value)
 
+    # -------------------------------------------------------------- learning
+    def _open_learning(self) -> None:
+        if self._learning is None:
+            return
+        try:
+            if self._learning.open():
+                self.signals.learning_updated.emit(self._learning.stats())
+        except Exception:
+            log.exception("Personal learning could not be started")
+
+    def _close_learning(self) -> None:
+        if self._learning is None:
+            return
+        try:
+            self._learning.close()
+        except Exception:
+            log.debug("Personal learning close failed", exc_info=True)
+
+    def _emit_learning(self) -> None:
+        if self._learning is None:
+            return
+        try:
+            self.signals.learning_updated.emit(self._learning.stats())
+        except Exception:
+            log.debug("Learning statistics could not be emitted", exc_info=True)
+
+    def _observe_capture(
+        self, target: integration.CapturedTarget, normalized: str
+    ) -> None:
+        """Learn what became of the previous correction in this very field."""
+        if self._learning is None:
+            return
+        try:
+            full: str | None = None
+            if target.full_before is not None:
+                full, _ = integration.normalize_newlines(target.full_before)
+            if self._learning.observe_capture(selection=normalized, full=full):
+                self._emit_learning()
+        except Exception:
+            log.exception("Learning could not read the field state")
+
+    def _note_learning(
+        self,
+        original: str,
+        result: CorrectionResult,
+        scope: str,
+        token: str,
+    ) -> None:
+        if self._learning is None:
+            return
+        try:
+            self._learning.note_applied(
+                original=original,
+                corrected=result.corrected,
+                changes=result.changes,
+                scope=scope,
+                undo_token=token,
+            )
+            self._emit_learning()
+        except Exception:
+            log.exception("Learning could not record the correction")
+
+    def _note_undo(self, token: str) -> None:
+        if self._learning is None:
+            return
+        try:
+            if self._learning.note_undo(token):
+                self._emit_learning()
+        except Exception:
+            log.exception("Learning could not record the undo")
+
+    def _execute_learning_accept(self, token: str) -> None:
+        if self._learning is None:
+            return
+        try:
+            if self._learning.note_quiet_accept(token):
+                self._emit_learning()
+        except Exception:
+            log.exception("Learning could not record an acceptance")
+
+    def _execute_learning_reset(self) -> None:
+        if self._learning is None:
+            return
+        try:
+            stats = self._learning.reset()
+        except Exception:
+            log.exception("Personal learning reset failed")
+            return
+        self.signals.learning_reset.emit(stats)
+        self.signals.learning_updated.emit(stats)
+
     def _correct_cached(
         self, text: str, options: CorrectionOptions
     ) -> CorrectionResult:
+        revision = 0
+        if self._learning is not None:
+            revision = int(getattr(self._learning.model, "revision", 0))
         key = (
             text,
             options.spelling,
@@ -205,6 +334,7 @@ class CorrectionService:
             options.punctuation,
             options.use_languagetool,
             self._client_url,
+            revision,
         )
         with self._cache_lock:
             cached = self._cache.get(key)
@@ -263,6 +393,7 @@ class CorrectionService:
                     )
                 )
                 return
+            self._observe_capture(target, normalized)
             try:
                 result = self._correct_cached(normalized, task.options)
             except Exception:
@@ -290,6 +421,7 @@ class CorrectionService:
                 message = "Ошибок не найдено."
                 if result.warnings:
                     message = result.warnings[0]
+                self._note_learning(normalized, result, target.mode, "")
                 self.signals.outcome.emit(
                     CorrectionOutcome(
                         status="no_changes",
@@ -375,6 +507,7 @@ class CorrectionService:
                     error_code="",
                 )
             )
+            self._note_learning(result.original, result, target.mode, token)
             if warning:
                 log.info("Correction applied with warning: %s", warning)
         finally:
@@ -413,6 +546,7 @@ class CorrectionService:
                 )
                 return
             self.drop_undo()
+            self._note_undo(task.token)
             self.signals.undo_finished.emit(UndoOutcome(True, message, task.token))
         finally:
             self._set_busy(False)

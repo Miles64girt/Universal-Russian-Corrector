@@ -20,6 +20,7 @@ from PySide6.QtWidgets import (
     QLabel,
     QMainWindow,
     QMenu,
+    QMessageBox,
     QScrollArea,
     QSystemTrayIcon,
     QVBoxLayout,
@@ -38,7 +39,7 @@ from .widgets import Card, Divider, QuietButton, StatusDot, ToggleRow, ToggleSwi
 log = logging.getLogger(__name__)
 
 _WINDOW_WIDTH = 560
-_WINDOW_HEIGHT = 660
+_WINDOW_HEIGHT = 740
 
 
 class MainWindow(QMainWindow):
@@ -58,8 +59,10 @@ class MainWindow(QMainWindow):
         self._refresh_settings()
         self._refresh_engine(controller.engine_status)
         self._refresh_undo(controller.undo_available)
+        self._refresh_learning(controller.learning_stats())
         if controller.last_outcome() is not None:
             self._on_outcome(controller.last_outcome())
+        self._fit_to_content()
 
     # ------------------------------------------------------------------- ui
     def _build_ui(self) -> None:
@@ -72,6 +75,7 @@ class MainWindow(QMainWindow):
         layout.addWidget(self._build_header())
         layout.addWidget(self._build_hotkey_card())
         layout.addWidget(self._build_checks_card())
+        layout.addWidget(self._build_learning_card())
         layout.addWidget(self._build_result_card())
         layout.addStretch(1)
         layout.addWidget(self._build_footer())
@@ -186,6 +190,36 @@ class MainWindow(QMainWindow):
         card.add(note)
         return card
 
+    def _build_learning_card(self) -> QWidget:
+        card = Card()
+        heading = QLabel("Персональное обучение")
+        heading.setObjectName("Caption")
+        card.add(heading)
+        self.learning_row = ToggleRow(
+            "Учитывать мои правки",
+            "Запоминает слова, отмены и стиль — только на этом компьютере",
+            checked=bool(self.settings.learning_enabled),
+        )
+        self.learning_row.toggled.connect(
+            lambda value: self.controller.update(learning_enabled=bool(value))
+        )
+        card.add(self.learning_row)
+        row = QHBoxLayout()
+        row.setSpacing(8)
+        self.learning_stats = QLabel("")
+        self.learning_stats.setObjectName("Caption")
+        self.learning_stats.setWordWrap(True)
+        row.addWidget(self.learning_stats, 1)
+        self.learning_reset = QuietButton("Сбросить")
+        self.learning_reset.setIcon(self.theme.icon("undo", self.theme.colors.muted, 16))
+        self.learning_reset.setToolTip(
+            "Удалить персональные слова и правила и начать обучение заново"
+        )
+        self.learning_reset.clicked.connect(self._reset_learning)
+        row.addWidget(self.learning_reset, 0, Qt.AlignmentFlag.AlignVCenter)
+        card.add_layout(row)
+        return card
+
     def _build_result_card(self) -> QWidget:
         card = Card(quiet=True)
         row = QHBoxLayout()
@@ -274,6 +308,7 @@ class MainWindow(QMainWindow):
         c.activity.connect(self._on_activity)
         c.last_outcome_changed.connect(self._on_outcome)
         c.hotkey_error.connect(self._on_hotkey_error)
+        c.learning_changed.connect(self._refresh_learning)
 
     # --------------------------------------------------------------- refresh
     def _refresh_settings(self) -> None:
@@ -290,6 +325,11 @@ class MainWindow(QMainWindow):
         self.hotkey_label.setText(settings.hotkey)
         for key, row in self.check_rows.items():
             row.set_checked(bool(getattr(settings, key)))
+        self.learning_row.set_checked(bool(settings.learning_enabled))
+        if not settings.learning_enabled:
+            self.learning_stats.setText(
+                "Обучение выключено — исправления не запоминаются."
+            )
         self.tray_enabled.blockSignals(True)
         self.tray_enabled.setChecked(settings.enabled)
         self.tray_enabled.blockSignals(False)
@@ -330,6 +370,51 @@ class MainWindow(QMainWindow):
     def _refresh_undo(self, available: bool) -> None:
         self.undo_button.setEnabled(bool(available))
         self.tray_undo.setEnabled(bool(available))
+
+    def _refresh_learning(self, stats) -> None:
+        """Show only aggregate counters: the base keeps no readable history."""
+        enabled = bool(getattr(stats, "enabled", True))
+        ready = bool(getattr(stats, "ready", False))
+        words = int(getattr(stats, "words", 0))
+        rules = int(getattr(stats, "rules", 0))
+        accepted = int(getattr(stats, "accepted", 0))
+        reverted = int(getattr(stats, "reverted", 0))
+        self.learning_row.set_checked(enabled)
+        self.learning_reset.setEnabled(enabled)
+        if not enabled:
+            self.learning_stats.setText(
+                "Обучение выключено — исправления не запоминаются."
+            )
+            return
+        if not ready and not words and not rules:
+            self.learning_stats.setText(
+                "Готово к обучению: данные появятся после первых исправлений."
+            )
+            return
+        if not words and not rules and not accepted and not reverted:
+            self.learning_stats.setText(
+                "Пока ничего не изучено. Правьте текст как обычно — обучение идёт само."
+            )
+            return
+        self.learning_stats.setText(
+            f"Слов: {words} · Правил: {rules} · Принято: {accepted} · Отменено: {reverted}"
+        )
+
+    def _reset_learning(self) -> None:
+        box = QMessageBox(self)
+        box.setWindowTitle("Сбросить обучение")
+        box.setIcon(QMessageBox.Icon.Warning)
+        box.setText("Удалить все персональные слова и правила?")
+        box.setInformativeText(
+            "Корректор снова начнёт работать только по общим правилам русского языка. "
+            "Настройки, горячая клавиша и журнал не изменятся."
+        )
+        keep = box.addButton("Отмена", QMessageBox.ButtonRole.RejectRole)
+        erase = box.addButton("Сбросить", QMessageBox.ButtonRole.DestructiveRole)
+        box.setDefaultButton(keep)
+        box.exec()
+        if box.clickedButton() is erase:
+            self.controller.reset_learning()
 
     def _on_busy(self, busy: bool) -> None:
         self.undo_button.setEnabled(not busy and self.controller.undo_available)
@@ -396,6 +481,26 @@ class MainWindow(QMainWindow):
 
     def _open_logs(self) -> None:
         QDesktopServices.openUrl(QUrl.fromLocalFile(str(logs_dir())))
+
+    def _fit_to_content(self) -> None:
+        """Give the window the height of its content, capped by the screen.
+
+        The learning card made the column taller than the fixed height of
+        version 1.1.  On a small display the scroll area still keeps every
+        control reachable; on a normal one nothing has to be scrolled.
+        """
+        content = self.centralWidget()
+        if not isinstance(content, QScrollArea):
+            return
+        widget = content.widget()
+        if widget is None:
+            return
+        hint = widget.sizeHint().height() + 2 * content.frameWidth() + 6
+        limit = _WINDOW_HEIGHT
+        screen = QApplication.primaryScreen()
+        if screen is not None:
+            limit = max(self.minimumHeight(), screen.availableGeometry().height() - 120)
+        self.resize(self.width(), max(self.minimumHeight(), min(hint, limit)))
 
     # ---------------------------------------------------------------- window
     def show_window(self) -> None:

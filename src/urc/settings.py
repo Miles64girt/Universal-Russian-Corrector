@@ -24,9 +24,8 @@ from .paths import data_dir, settings_path
 
 log = logging.getLogger(__name__)
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 _HOTKEYS_MAX = 80
-_MIGRATION_BACKUP = "settings.v1.backup.json"
 
 
 @dataclass
@@ -37,6 +36,7 @@ class Settings:
     check_spelling: bool = True
     check_grammar: bool = True
     check_punctuation: bool = True
+    learning_enabled: bool = True
     max_input_chars: int = 50_000
 
     def validate(self) -> list[str]:
@@ -45,7 +45,13 @@ class Settings:
             self.hotkey = DEFAULT_HOTKEY
             problems.append("hotkey")
         self.hotkey = self.hotkey.strip()[:_HOTKEYS_MAX]
-        for name in ("enabled", "check_spelling", "check_grammar", "check_punctuation"):
+        for name in (
+            "enabled",
+            "check_spelling",
+            "check_grammar",
+            "check_punctuation",
+            "learning_enabled",
+        ):
             value = getattr(self, name)
             if not isinstance(value, bool):
                 setattr(self, name, bool(value))
@@ -130,16 +136,22 @@ class SettingsStore:
             version = _safe_int(raw.get("schema_version"), 1)
             if version < SCHEMA_VERSION:
                 log.info("Migrating settings from schema %s", version)
-                self._backup_for_migration()
-                self._settings = Settings.migrate_v1(raw)
+                self._backup_for_migration(version)
+                if version <= 1:
+                    self._settings = Settings.migrate_v1(raw)
+                else:
+                    # 2 → 3 only adds the optional learning switch; every stored
+                    # key keeps its meaning, so reading it as-is is the honest
+                    # migration.
+                    self._settings = Settings.from_dict(raw)
                 self.save()
             else:
                 self._settings = Settings.from_dict(raw)
             return self._settings
 
-    def _backup_for_migration(self) -> None:
+    def _backup_for_migration(self, version: int) -> None:
         try:
-            target = data_dir() / _MIGRATION_BACKUP
+            target = data_dir() / f"settings.v{max(1, version)}.backup.json"
             if self.path.exists() and not target.exists():
                 shutil.copy2(self.path, target)
                 log.info("Settings backup written to %s", target)

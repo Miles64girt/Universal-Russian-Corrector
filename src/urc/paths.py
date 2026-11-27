@@ -66,6 +66,11 @@ def settings_path() -> Path:
     return data_dir() / "settings.json"
 
 
+def learning_db_path() -> Path:
+    """Private personal-learning base; local file, never synchronised."""
+    return data_dir() / "learning.sqlite3"
+
+
 def lt_config_path() -> Path:
     return data_dir() / "languagetool-server.properties"
 

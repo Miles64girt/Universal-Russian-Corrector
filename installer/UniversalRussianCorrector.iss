@@ -1,5 +1,5 @@
 #define MyAppName "Universal Russian Corrector"
-#define MyAppVersion "1.1.0"
+#define MyAppVersion "1.2.0"
 #define MyAppPublisher "Universal Russian Corrector"
 #define MyAppExeName "UniversalRussianCorrector.exe"
 #define MyAppId "{{8F2A6F4B-3F36-4C86-9F2C-0B8E5A6D7C11}"
@@ -33,7 +33,7 @@ VersionInfoCompany={#MyAppPublisher}
 VersionInfoDescription=Универсальный корректор русского текста
 VersionInfoProductName={#MyAppName}
 VersionInfoProductVersion={#MyAppVersion}
-VersionInfoVersion=1.1.0.0
+VersionInfoVersion=1.2.0.0
 SetupLogging=yes
 ChangesAssociations=no
 

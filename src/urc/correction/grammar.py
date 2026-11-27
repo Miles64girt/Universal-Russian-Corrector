@@ -292,11 +292,22 @@ def _verb_agreement(text: str, protected) -> list[tuple[int, int, str]]:
     return fixes
 
 
-def fix_grammar(text: str) -> str:
+def _allowed(allow, text: str, fix: tuple[int, int, str]) -> bool:
+    """Ask the personal layer about one fix; a failure never blocks a repair."""
+    start, end, replacement = fix
+    try:
+        return bool(allow(text[start:end], replacement))
+    except Exception:
+        return True
+
+
+def fix_grammar(text: str, allow=None) -> str:
     if not text or not text.strip():
         return text
     protected = find_protected_spans(text)
     fixes = _adjective_agreement(text, protected) + _verb_agreement(text, protected)
+    if fixes and allow is not None:
+        fixes = [fix for fix in fixes if _allowed(allow, text, fix)]
     if not fixes:
         return text
     # Deduplicate by span; the adjective rule wins if both somehow target one word.

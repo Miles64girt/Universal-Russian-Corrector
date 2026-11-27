@@ -246,6 +246,7 @@ def _score_candidate(
     previous: str,
     following: str,
     sentence_initial: bool,
+    bonus=None,
 ) -> float:
     key = candidate.casefold()
     folded = _fold(key)
@@ -281,6 +282,14 @@ def _score_candidate(
     # Prefer the ё spelling that matches the author's habit.
     if ("ё" in original) == ("ё" in candidate):
         score += 0.2
+    if bonus is not None:
+        # Personal learning only adjusts the ranking of candidates that the
+        # Russian rules already produced; it never adds a candidate of its own
+        # here (a proven mapping is injected into the pool by the engine).
+        try:
+            score += float(bonus(original, candidate))
+        except Exception:
+            pass
     return score
 
 
@@ -336,6 +345,7 @@ def choose_spelling(
     previous_word: str = "",
     next_word: str = "",
     sentence_initial: bool = False,
+    bonus=None,
 ) -> str | None:
     """Return a candidate only when it is clearly the best local choice."""
     if not candidates or not original:
@@ -361,6 +371,7 @@ def choose_spelling(
             previous=previous,
             following=following,
             sentence_initial=sentence_initial,
+            bonus=bonus,
         )
         # Collapse ё/е duplicates: keep the form matching the original's habit.
         if folded in seen:
@@ -399,6 +410,7 @@ def suggest_local(
     previous_word: str = "",
     next_word: str = "",
     sentence_initial: bool = False,
+    bonus=None,
 ) -> str | None:
     """Find a one-edit neighbour for a word that the dictionary does not know.
 
@@ -437,6 +449,7 @@ def suggest_local(
                 previous=previous_word.lower().strip(".,!?;:«»\"'()[]"),
                 following=next_word.lower().strip(".,!?;:«»\"'()[]"),
                 sentence_initial=sentence_initial,
+                bonus=bonus,
             )
             options.append((score, edited))
     if not options:

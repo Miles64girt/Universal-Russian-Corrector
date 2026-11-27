@@ -32,7 +32,7 @@ _GLOBAL_PERCENT = re.compile(r"(\d)[ \t]+(?=%)")
 _SPACE_BEFORE_ELLIPSIS = re.compile(r"[ \t]+\.\.\.")
 
 
-def _transform_segment(text: str, start: int, end: int) -> str:
+def _transform_segment(text: str, start: int, end: int, dash_style: str | None = None) -> str:
     segment = text[start:end]
     if not segment:
         return segment
@@ -45,26 +45,29 @@ def _transform_segment(text: str, start: int, end: int) -> str:
     segment = _SPACE_AFTER_OPEN.sub(r"\1", segment)
     segment = _SPACE_BEFORE_CLOSE.sub(r"\2", segment)
     segment = _REPEATED_COMMA.sub(r"\1", segment)
-    segment = _HYPHEN_AS_DASH.sub(" — ", segment)
-    segment = _EM_DASH_SPACING.sub(" — ", segment)
+    if dash_style != "hyphen":
+        # A personal preference for «слово - слово» is learned from repeated
+        # undos; the default stays the typographic em dash.
+        segment = _HYPHEN_AS_DASH.sub(" — ", segment)
+        segment = _EM_DASH_SPACING.sub(" — ", segment)
     segment = _PERCENT_SPACE.sub("%", segment)
     segment = _TRAILING_BEFORE_NEWLINE.sub("", segment)
     return segment
 
 
-def fix_typography(text: str) -> str:
+def fix_typography(text: str, dash_style: str | None = None) -> str:
     """Normalise double spaces and spaces around punctuation, never in code/URLs."""
     if not text:
         return text
     spans = find_protected_spans(text)
     if not spans:
-        result = _transform_segment(text, 0, len(text))
+        result = _transform_segment(text, 0, len(text), dash_style)
     else:
         pieces: list[str] = []
         cursor = 0
         for start, end in iter_unprotected_segments(text, spans):
             pieces.append(text[cursor:start])
-            pieces.append(_transform_segment(text, start, end))
+            pieces.append(_transform_segment(text, start, end, dash_style))
             cursor = end
         pieces.append(text[cursor:])
         result = "".join(pieces)

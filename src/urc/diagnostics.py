@@ -155,6 +155,33 @@ def collect() -> dict:
             "error": traceback.format_exc(limit=2),
         }
 
+    # Personal learning: aggregate counters only.  The report never contains a
+    # word, a fragment or any text the user typed.
+    try:
+        from .learning.storage import LearningStore
+        from .paths import learning_db_path
+
+        enabled = True
+        try:
+            enabled = bool(SettingsStore().settings.learning_enabled)
+        except Exception:
+            pass
+        learning_store = LearningStore(learning_db_path())
+        words, rules, _style, _counters = learning_store.load()
+        rows = learning_store.counts()
+        size = learning_store.size_bytes()
+        learning_store.close()
+        checks["learning"] = {
+            "ok": not learning_store.broken,
+            "enabled": enabled,
+            "words": len(words),
+            "rules": len(rules),
+            "rows": int(rows.get("feedback", 0)),
+            "db_kb": int(round(size / 1024)),
+        }
+    except Exception:
+        checks["learning"] = {"ok": False, "error": traceback.format_exc(limit=2)}
+
     return report
 
 
